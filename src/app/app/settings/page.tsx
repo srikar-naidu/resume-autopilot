@@ -1,0 +1,42 @@
+import { requireUser } from "@/lib/session";
+import { prisma } from "@/lib/db";
+import { Card, CardTitle } from "@/components/ui/card";
+import { ProfileForm } from "@/components/forms/profile-form";
+import { DeleteAccountButton } from "@/components/forms/delete-account";
+import { UploadReview } from "@/components/forms/upload-review";
+
+export default async function SettingsPage() {
+  const user = await requireUser();
+  const profile = await prisma.careerProfile.findUnique({ where: { userId: user.id } });
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
+      <Card>
+        <CardTitle>Replace original resume</CardTitle>
+        <p className="mt-1 text-sm text-muted">
+          Uploading again rebuilds the template profile. Confirm extraction before entities from the previous upload are
+          replaced.
+        </p>
+        <div className="mt-4">
+          <UploadReview />
+        </div>
+      </Card>
+      {profile ? (
+        <Card>
+          <CardTitle>Fixed profile</CardTitle>
+          <div className="mt-4">
+            <ProfileForm profile={profile} />
+          </div>
+        </Card>
+      ) : null}
+      <Card>
+        <CardTitle>Data deletion</CardTitle>
+        <p className="mt-2 text-sm text-muted">Removes files, GitHub tokens, and the career record for this account.</p>
+        <div className="mt-4">
+          <DeleteAccountButton />
+        </div>
+      </Card>
+    </div>
+  );
+}

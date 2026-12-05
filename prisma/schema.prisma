@@ -1,0 +1,286 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts           Account[]
+  sessions           Session[]
+  profile            CareerProfile?
+  entities           CareerEntity[]
+  template           TemplateProfile?
+  documents          ResumeDocument[]
+  versions           ResumeVersion[]
+  inbox              InboxItem[]
+  github             GithubConnection?
+  syncRuns           GithubSyncRun[]
+  contributionStats  GithubContributionStat[]
+  mergedPrs          MergedPullRequest[]
+  jobs               JobTarget[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+enum EntityType {
+  PROFILE_FIELD
+  EDUCATION
+  EXPERIENCE
+  PROJECT
+  SKILL
+  ACHIEVEMENT
+  CERTIFICATION
+  CONTRIBUTION
+  COURSE
+  LEADERSHIP
+}
+
+enum SourceKind {
+  upload
+  github
+  manual
+  ai_suggestion
+}
+
+enum VerificationStatus {
+  unverified
+  verified
+  contradicted
+}
+
+enum ApprovalStatus {
+  pending
+  approved
+  rejected
+  deferred
+}
+
+model CareerProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName        String   @default("")
+  email           String   @default("")
+  phone           String   @default("")
+  location        String   @default("")
+  website         String   @default("")
+  linkedin        String   @default("")
+  github          String   @default("")
+  college         String   @default("")
+  degree          String   @default("")
+  graduationYear  String   @default("")
+  targetRole      String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model CareerEntity {
+  id                 String             @id @default(cuid())
+  userId             String
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type               EntityType
+  title              String
+  description        String             @default("")
+  organization       String             @default("")
+  location           String             @default("")
+  startDate          String             @default("")
+  endDate            String             @default("")
+  source             SourceKind
+  sourceKey          String             @default("")
+  evidenceUrl        String             @default("")
+  verificationStatus VerificationStatus @default(unverified)
+  approvalStatus     ApprovalStatus     @default(pending)
+  includeInResume    Boolean            @default(true)
+  priority           Int                @default(0)
+  metadata           Json?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([userId, type])
+  @@index([userId, sourceKey])
+}
+
+model TemplateProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payload     Json
+  limitations String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ResumeDocument {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  filename     String
+  mimeType     String
+  storagePath  String
+  kind         String   @default("original")
+  pageCount    Int?
+  createdAt    DateTime @default(now())
+}
+
+enum VersionKind {
+  MASTER
+  JOB
+}
+
+model ResumeVersion {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  number        Int
+  kind          VersionKind @default(MASTER)
+  storagePath   String
+  atsScore      Int
+  snapshot      Json
+  limitations   String[]    @default([])
+  jobTargetId   String?
+  jobTarget     JobTarget?  @relation(fields: [jobTargetId], references: [id])
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, number])
+}
+
+model InboxItem {
+  id             String         @id @default(cuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entityType     EntityType
+  title          String
+  organization   String         @default("")
+  date           String         @default("")
+  description    String         @default("")
+  technologies   String[]       @default([])
+  evidenceUrl    String         @default("")
+  suggestedBullet String        @default("")
+  source         SourceKind
+  sourceKey      String         @default("")
+  status         ApprovalStatus @default(pending)
+  payload        Json?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([userId, status])
+}
+
+model GithubConnection {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  login          String
+  githubUserId   String
+  encryptedToken String    @db.Text
+  lastSyncedAt   DateTime?
+  lastCursor     String    @default("")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+enum SyncStatus {
+  running
+  succeeded
+  partial
+  rate_limited
+  reauth_required
+  failed
+}
+
+model GithubSyncRun {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    SyncStatus
+  summary   Json
+  error     String     @default("")
+  truncated Boolean    @default(false)
+  createdAt DateTime   @default(now())
+}
+
+model GithubContributionStat {
+  id                      String   @id @default(cuid())
+  userId                  String
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  period                  String
+  contributionCount       Int?
+  mergedPullRequestCount  Int      @default(0)
+  commitCount             Int?
+  repositoryCount         Int      @default(0)
+  languageCounts          Json?
+  updatedAt               DateTime @updatedAt
+
+  @@unique([userId, period])
+}
+
+model MergedPullRequest {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  htmlUrl      String
+  title        String
+  repoFullName String
+  orgLogin     String
+  ownerType    String
+  groupKey     String
+  mergedAt     DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([userId, htmlUrl])
+}
+
+model JobTarget {
+  id           String          @id @default(cuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String          @default("")
+  description  String          @db.Text
+  requirements Json
+  createdAt    DateTime        @default(now())
+  versions     ResumeVersion[]
+}

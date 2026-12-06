@@ -11,7 +11,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
+      <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Settings</h1>
       <Card>
         <CardTitle>Replace original resume</CardTitle>
         <p className="mt-1 text-sm text-muted">

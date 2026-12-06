@@ -14,7 +14,7 @@ export default async function JobsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold tracking-tight">Job tailoring</h1>
+      <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Job tailoring</h1>
       <p className="text-sm text-muted">
         Tailored resumes only use approved career-record facts. Missing job keywords are reported, never invented.
       </p>

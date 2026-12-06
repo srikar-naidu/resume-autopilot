@@ -13,7 +13,7 @@ export default async function InboxPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold tracking-tight">Achievement inbox</h1>
+      <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Achievement inbox</h1>
       <Card>
         <CardTitle>Natural language</CardTitle>
         <p className="mt-1 text-sm text-muted">

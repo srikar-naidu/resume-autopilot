@@ -15,7 +15,7 @@ export default async function CareerPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold tracking-tight">My career record</h1>
+      <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">My career record</h1>
       <Card>
         <CardTitle>Fixed information</CardTitle>
         <p className="mt-1 text-sm text-muted">These fields never change unless you edit them here.</p>

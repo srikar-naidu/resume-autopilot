@@ -20,7 +20,7 @@ export default async function HistoryPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold tracking-tight">Resume history</h1>
+      <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Resume history</h1>
       <p className="text-sm text-muted">Previous PDFs are never overwritten.</p>
       {versions.map((version, index) => {
         const snap = version.snapshot as Snapshot;

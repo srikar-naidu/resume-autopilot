@@ -17,7 +17,7 @@ export default async function EditorPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Resume editor</h1>
+          <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Resume editor</h1>
           <p className="text-sm text-muted">Choose what is included. Layout comes from your stored template profile.</p>
         </div>
         <GenerateButton />

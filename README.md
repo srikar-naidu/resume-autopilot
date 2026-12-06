@@ -2,35 +2,373 @@
 
 Upload a resume once. Maintain a structured career record. Sync evidence-backed GitHub activity. Generate a strictly one-page PDF that follows the original template profile.
 
-Product and engineering specs: `docs/`.
+Resume Autopilot is not a template mill. It keeps one structured, approval-gated career record as the source of truth, and renders an export from that record — never from extracted raw text and never from the last PDF. Accuracy and explicit user approval beat automation theater.
 
-## Local setup
+Product and engineering specs live in [`docs/`](./docs).
 
-1. Copy `.env.example` to `.env` and set `AUTH_SECRET` (any long random string for development).
-2. Start PostgreSQL:
+---
+
+## Table of contents
+
+- [What it does](#what-it-does)
+- [Product rules](#product-rules)
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [How it works](#how-it-works)
+- [Project structure](#project-structure)
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [Database](#database)
+- [npm scripts](#npm-scripts)
+- [Routes](#routes)
+- [Data model](#data-model)
+- [GitHub integration](#github-integration)
+- [AI extraction (optional)](#ai-extraction-optional)
+- [Testing](#testing)
+- [Design system](#design-system)
+- [Known limitations](#known-limitations)
+- [Troubleshooting](#troubleshooting)
+- [Documentation](#documentation)
+
+---
+
+## What it does
+
+- Parses an uploaded **PDF or DOCX** resume into a structured profile + career entities.
+- Stores every extracted field as something **you review and confirm** before it enters the record.
+- Tracks career entities (education, experience, projects, skills, achievements, certifications, courses, leadership, contributions) with source, verification status, and an include-on-resume toggle.
+- Syncs **real, evidence-backed GitHub activity** — merged pull requests, contribution counts, repository counts — and only ever surfaces metrics that are actually distinct (a contribution count is not a merged-PR count).
+- Routes narrative resume changes through an **approval inbox**; numeric GitHub stats update immediately, bullet text does not.
+- Ranks and fits content to a **strictly one-page** PDF using the stored template profile (geometry, typography, section order, colors, columns).
+- Scores the export with **internal, measurable ATS checks** and reports how to improve each one.
+- Generates **job-tailored versions** that can only reuse facts already in the approved record.
+
+## Product rules
+
+These are invariants, not suggestions. Do not regress them.
+
+- Never invent metrics, skills, or jobs.
+- Never silently overwrite fixed profile fields — only `updateProfileAction` or a confirmed extraction.
+- Never silently swap in a generic resume template.
+- Contribution count ≠ merged PR count ≠ commit count ≠ repository count.
+- Job-tailored versions cannot add facts that are not in the approved record (JD keywords only match existing skills).
+- Export fails closed if the result is not exactly one page.
+- Preview iframes stream the stored PDF from `/api/resume/file/:id`.
+
+## Features
+
+| Area | What you get |
+| --- | --- |
+| Onboarding | Drag-and-drop PDF/DOCX upload, extraction preview, per-field review, confirm-to-record |
+| Career record | Fixed profile fields + entity list with source/verification badges, include/exclude toggle, delete, manual add |
+| Achievement inbox | Natural-language capture, suggested bullet, accept / save for later / reject |
+| GitHub | OAuth connect (or labeled dev-mode mock), sync runs, merged PRs grouped by organization, distinct stats |
+| Editor | Template profile summary, choose which approved entities appear on the page |
+| Preview | Side-by-side original upload vs. current generated PDF |
+| ATS | Internal score + per-check outcome (pass / partial / fail) and a concrete "how to improve" |
+| History | Every version preserved and never overwritten, with diffs vs. the previous snapshot |
+| Jobs | Paste a JD, generate a tailored version, see matched vs. ignored keywords |
+| Settings | Replace original resume, edit fixed profile, delete all data |
+
+## Tech stack
+
+- **Framework:** Next.js 15 (App Router), React 19, TypeScript `strict`
+- **Styling:** Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline`), dark-first glass design system
+- **Data:** PostgreSQL + Prisma ORM (Supabase or local Docker)
+- **Auth:** Auth.js v5 (`next-auth` beta) with the Prisma adapter — GitHub OAuth + a dev-mode Credentials provider
+- **PDF:** `pdf-lib` for generation (Times core-font mapping with a `PDF_ENGINE_FALLBACK` limitation code), `unpdf` for PDF text extraction
+- **Documents:** `mammoth` (DOCX), `jszip`
+- **Validation:** Zod at upload / AI / template boundaries
+- **UI:** `lucide-react` icons, Radix primitives, `class-variance-authority`, `tailwind-merge`
+- **Tests:** Vitest
+
+## How it works
+
+```
+ Upload (PDF/DOCX)
+        │
+        ▼
+ Parse → ParseResult (profile + DraftEntity[])
+        │
+        ▼
+ User confirms  ──────────────►  CareerProfile + CareerEntity[]   (source of truth)
+        ▲                                   │
+        │                                   ▼
+ InboxItem (narrative)          Rank + one-page fit plan
+        │                                   │
+        └──── approve / defer ──────────────┤
+                                            ▼
+                              pdf-lib render → validate page count
+                                            │
+                                            ▼
+                        ResumeVersion (PDF + snapshot + ATS score)
+                                            │
+                                            ▼
+                              /api/resume/file/:id (inline PDF)
+```
+
+1. **Ingest** — the uploaded file is stored privately per user; a `TemplateProfile` JSON is derived (geometry, typography, sections, columns) and kept as a reference to the original layout.
+2. **Confirm** — extracted entities are shown for review; only on confirmation do they become `CareerEntity` rows.
+3. **Compose** — `rankEntities` orders by relevance to `targetRole`, and `planOnePageFit` decides what to keep vs. hold back.
+4. **Render** — `renderResumePdf` lays out the page with `pdf-lib`, then `validatePdf` blocks export unless it is exactly one page.
+5. **Score** — `analyzeResume` runs internal ATS checks over the rendered text.
+6. **Persist** — a `ResumeVersion` stores the PDF path, an immutable snapshot, and the score. Previous versions are never overwritten.
+
+## Project structure
+
+```
+src/
+  app/
+    actions/           # Server actions ("use server") — the only mutation surface
+    api/               # Route handlers: auth, health, resume upload + file streaming
+    app/               # Authenticated area: dashboard, career, github, inbox, editor,
+                       # preview, ats, history, jobs, settings
+    login/             # Sign-in (GitHub OAuth + dev mode)
+    layout.tsx         # Root layout (fonts, viewport, theme)
+    globals.css        # Design tokens + utilities
+  components/
+    forms/             # Client components wired to server actions
+    ui/                # Primitives: button, card, badge, input, empty-state
+    app-shell.tsx      # Sidebar + header shell
+    nav-links.tsx      # Active-state navigation
+  lib/
+    ai/                # Optional OpenAI-compatible extraction (Zod-validated) + heuristic fallback
+    ats/               # Internal ATS scoring
+    career/            # Profile-field guards
+    engine/            # Ranking + one-page fit planning + version generation
+    files/             # Upload validation / kind detection
+    github/            # Client, mock, sync, types
+    parse/             # PDF/DOCX text extraction → ParseResult
+    render/            # pdf-lib rendering + validation
+    template/          # Template profile schema + defaults
+    crypto.ts          # AES-256-GCM for GitHub tokens
+    db.ts              # Prisma client singleton
+    session.ts         # requireUser()
+    storage.ts         # Per-user file storage with path guards
+prisma/schema.prisma   # Database schema
+supabase/migrations/   # Init SQL for the Supabase SQL editor
+docs/                  # PRD, TRD, MEMORY, APP_FLOW, DESIGN, RESUME_ENGINE, GITHUB_INTEGRATION, TESTING, IMPLEMENTATION_PLAN, TRACKER
+```
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 20+
+- A PostgreSQL database — either a free **Supabase** project (recommended) or **Docker** for a fully local instance
+
+### 1. Install
+
+```bash
+npm install
+```
+
+`postinstall` runs `prisma generate` automatically.
+
+### 2. Configure the environment
+
+```bash
+cp .env.example .env
+```
+
+At minimum, set `AUTH_SECRET` (any long random string, e.g. `openssl rand -base64 32`) and a `DATABASE_URL` / `DIRECT_URL`.
+
+### 3. Set up the database
+
+**Option A — Supabase (recommended)**
+
+1. Create a project, then open **Project Settings → Database → Connection string**.
+2. Put the **pooled** (pgbouncer, port `6543`) URL in `DATABASE_URL` and the **direct** (port `5432`) URL in `DIRECT_URL`.
+3. Either push the schema, or paste the SQL into the Supabase SQL editor:
+
+```bash
+npx prisma db push
+# or: paste supabase/migrations/0001_init.sql into the Supabase SQL editor
+```
+
+**Option B — local Docker**
 
 ```bash
 docker compose up -d
 ```
 
-3. Install and push the schema:
+Then set `DATABASE_URL` and `DIRECT_URL` to the local instance:
+
+```
+DATABASE_URL="postgresql://resume:resume@localhost:5432/resume_autopilot"
+DIRECT_URL="postgresql://resume:resume@localhost:5432/resume_autopilot"
+```
+
+and run `npx prisma db push`.
+
+### 4. Run
 
 ```bash
-npm install
-npx prisma db push
 npm run dev
 ```
 
-4. Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000).
 
-With `AUTH_DEV_MODE=true` (default in the example), you can sign in without GitHub OAuth. GitHub sync then uses **simulated** data and shows a development-mode banner. That is not a live GitHub integration.
+With `AUTH_DEV_MODE=true` (the example default) you can sign in without GitHub OAuth. GitHub sync then uses **simulated** data and shows a development-mode banner — that is not a live GitHub integration.
 
-To use real GitHub OAuth, create a GitHub OAuth app and set `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`. Callback URL: `http://localhost:3000/api/auth/callback/github`.
+## Environment variables
 
-Optional AI extraction: `OPENAI_API_KEY`. Without it, inbox parsing uses heuristics.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Pooled Postgres URL used at runtime (Supabase pooler on `:6543`, `?pgbouncer=true`) |
+| `DIRECT_URL` | Yes | Direct Postgres URL used by Prisma migrations / `db push` (`:5432`) |
+| `AUTH_SECRET` | Yes | Auth.js session signing secret |
+| `AUTH_URL` | Yes | App base URL (e.g. `http://localhost:3000`) |
+| `AUTH_GITHUB_ID` | No | GitHub OAuth app client id — provider is only registered when set |
+| `AUTH_GITHUB_SECRET` | No | GitHub OAuth app client secret |
+| `TOKEN_ENCRYPTION_KEY` | No | AES-256-GCM key (32 bytes, base64) for GitHub tokens; falls back to a dev key if unset |
+| `AUTH_DEV_MODE` | No | `true` enables password-free dev sign-in and simulated GitHub |
+| `OPENAI_API_KEY` | No | Enables AI extraction; heuristics are always available |
+| `AI_BASE_URL` | No | OpenAI-compatible base URL |
+| `AI_MODEL` | No | Model name |
+| `NEXT_PUBLIC_SUPABASE_URL` | No | Only needed if you add the Supabase SDK / Storage |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Same as above |
+| `SUPABASE_SERVICE_ROLE_KEY` | No | Same as above |
 
-## Tests
+> Secrets are never logged, and resume text and tokens are never written to logs.
+
+## Database
+
+- **Target:** PostgreSQL via Prisma. The datasource uses `url = env("DATABASE_URL")` (pooled) and `directUrl = env("DIRECT_URL")` (direct), which is the correct pattern for serverless/pgbouncer deployments such as Supabase.
+- **Schema:** [`prisma/schema.prisma`](./prisma/schema.prisma)
+- **Init SQL:** [`supabase/migrations/0001_init.sql`](./supabase/migrations/0001_init.sql) — generated with `prisma migrate diff`, for the Supabase SQL editor.
+
+Every query is scoped by `userId` taken from the session.
+
+## npm scripts
+
+| Script | Description |
+| --- | --- |
+| `npm run dev` | Start the dev server (clears the `.next` cache first) |
+| `npm run build` | `prisma generate` then `next build` |
+| `npm start` | Start the production server |
+| `npm run lint` | ESLint |
+| `npm test` | Run the Vitest suite once |
+| `npm run test:watch` | Vitest in watch mode |
+| `npm run clean` | Delete the `.next` build cache |
+| `npm run db:generate` | `prisma generate` |
+| `npm run db:push` | `prisma db push` |
+| `npm run db:migrate` | `prisma migrate dev` |
+
+## Routes
+
+### Pages
+
+| Route | Description |
+| --- | --- |
+| `/` | Landing page |
+| `/login` | Sign in (GitHub OAuth + dev mode) |
+| `/app` | Dashboard — score ring, stats, quick actions, upload-first empty state |
+| `/app/career` | Career record: fixed profile + entities |
+| `/app/inbox` | Achievement approval inbox |
+| `/app/github` | GitHub connection, sync history, merged PRs |
+| `/app/editor` | Choose what is included |
+| `/app/preview` | Original vs. generated PDF |
+| `/app/ats` | ATS score + checks |
+| `/app/history` | Version history |
+| `/app/jobs` | Job tailoring |
+| `/app/settings` | Replace original, edit profile, delete data |
+
+### API
+
+| Route | Method | Description |
+| --- | --- | --- |
+| `/api/auth/[...nextauth]` | — | Auth.js handlers |
+| `/api/health` | `GET` | Liveness probe — `{ ok: true, service: "resume-autopilot" }` |
+| `/api/resume/upload` | `POST` | Authenticated resume upload |
+| `/api/resume/file/[id]` | `GET` | Streams a stored PDF (version or original) inline, `Cache-Control: private, no-store` |
+
+## Data model
+
+Key Prisma models (see the full [schema](./prisma/schema.prisma)):
+
+- `User`, `Account`, `Session`, `VerificationToken` — Auth.js adapter tables
+- `CareerProfile` — fixed profile fields (one per user)
+- `CareerEntity` — the source-of-truth record (type, source, verification, approval, `includeInResume`)
+- `TemplateProfile` — the stored template JSON + limitations
+- `ResumeDocument` — an uploaded original file
+- `ResumeVersion` — a generated PDF, its immutable snapshot, and ATS score
+- `InboxItem` — narrative changes awaiting approval
+- `GithubConnection`, `GithubSyncRun`, `GithubContributionStat`, `MergedPullRequest`
+- `JobTarget` — a pasted job description and its tailored versions
+
+Enums: `EntityType`, `SourceKind`, `VerificationStatus`, `ApprovalStatus`, `VersionKind`, `SyncStatus`.
+
+## GitHub integration
+
+- **OAuth path:** create a GitHub OAuth app, set `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`, and use the callback URL `http://localhost:3000/api/auth/callback/github`. The provider is only registered when both are present.
+- **Dev mode:** with `AUTH_DEV_MODE=true` and no OAuth account, GitHub data is simulated ([`src/lib/github/mock.ts`](./src/lib/github/mock.ts)) and clearly labeled in the UI. There is no personal access token field.
+- Tokens are encrypted at rest with AES-256-GCM ([`src/lib/crypto.ts`](./src/lib/crypto.ts)).
+- Merged PRs are de-duplicated by URL; GitHub search caps (~1000) set `truncated: true` on the sync run.
+- Distinct metrics are kept distinct — contribution count, merged-PR count, commit count, and repository count are separate values.
+
+## AI extraction (optional)
+
+Set `OPENAI_API_KEY` (and optionally `AI_BASE_URL` / `AI_MODEL`) to enable AI-assisted extraction. Output is validated with Zod; when no key is configured, heuristics are always available. AI is never required for the app to function.
+
+## Testing
 
 ```bash
 npm test
 ```
+
+Unit tests live next to the libraries as `*.test.ts` and run with Vitest (parsing, ranking, rendering, ATS scoring, file validation, career guards, AI provider, GitHub types).
+
+## Design system
+
+Dark-first glass design system with an emerald accent, Inter + JetBrains Mono, and restrained motion.
+
+- Tokens and utilities: [`src/app/globals.css`](./src/app/globals.css)
+- Rationale and usage: [`docs/DESIGN.md`](./docs/DESIGN.md)
+- A light theme is available via the `.light` class.
+- `prefers-reduced-motion` is respected.
+
+## Known limitations
+
+- Scanned, image-only PDFs cannot yield a faithful text template (`SCANNED_IMAGE`).
+- Exact original font embedding is incomplete; Times-Roman substitutes and the `PDF_ENGINE_FALLBACK` limitation code is always attached so the UI never pretends Chromium print is in use.
+- GitHub search caps (~1000) mark sync runs as `truncated`.
+- Playwright Chromium print is specified in the TRD but not installed in this MVP; `pdf-lib` is the active engine.
+
+## Troubleshooting
+
+**`TypeError: __webpack_modules__[moduleId] is not a function`**
+
+This is a stale `.next` build-cache mismatch (commonly caused by running a production `next build` and then `next dev` on top of it). `npm run dev` clears the cache first via the `predev` hook. To recover manually:
+
+```bash
+npm run clean
+npm run dev
+```
+
+Then hard-refresh the browser tab (Ctrl+Shift+R) to drop the old cached client chunks.
+
+**Database connection errors**
+
+Confirm `DATABASE_URL` uses the **pooled** port (`6543`) with `?pgbouncer=true` and `DIRECT_URL` uses the **direct** port (`5432`), then run `npx prisma db push`.
+
+**`prisma` client type errors after a schema change**
+
+```bash
+npm run db:generate
+```
+
+## Documentation
+
+| File | Contents |
+| --- | --- |
+| [`docs/PRD.md`](./docs/PRD.md) | Product requirements |
+| [`docs/TRD.md`](./docs/TRD.md) | Technical requirements |
+| [`docs/MEMORY.md`](./docs/MEMORY.md) | Architecture decisions, conventions, product rules, known limitations |
+| [`docs/APP_FLOW.md`](./docs/APP_FLOW.md) | User and app flows |
+| [`docs/DESIGN.md`](./docs/DESIGN.md) | Design system |
+| [`docs/RESUME_ENGINE.md`](./docs/RESUME_ENGINE.md) | Ranking, one-page fit, rendering |
+| [`docs/GITHUB_INTEGRATION.md`](./docs/GITHUB_INTEGRATION.md) | GitHub sync design |
+| [`docs/TESTING.md`](./docs/TESTING.md) | Testing strategy |
+| [`docs/IMPLEMENTATION_PLAN.md`](./docs/IMPLEMENTATION_PLAN.md) | Phased build plan |
+| [`docs/TRACKER.md`](./docs/TRACKER.md) | Milestone status and verification log |

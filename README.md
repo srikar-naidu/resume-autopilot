@@ -175,14 +175,14 @@ At minimum, set `AUTH_SECRET` (any long random string, e.g. `openssl rand -base6
 
 ### 3. Set up the database
 
-1. Create a Supabase project, then open **Project Settings → Database → Connection string**.
-2. Put the **pooled** (pgbouncer, port `6543`) URL in `DATABASE_URL` and the **direct** (port `5432`) URL in `DIRECT_URL`.
-3. Either push the schema, or paste the SQL into the Supabase SQL editor:
+Open your Supabase project → **SQL Editor → New query**, paste the contents of [`supabase/migrations/0001_init.sql`](./supabase/migrations/0001_init.sql), and click **Run**. This creates every table, enum, index and foreign key the app uses. The script is idempotent, so it is safe to run more than once.
 
-```bash
-npx prisma db push
-# or: paste supabase/migrations/0001_init.sql into the Supabase SQL editor
-```
+Then let the app connect: open **Project Settings → Database → Connection string** and copy the two URIs into `.env`:
+
+- `DATABASE_URL` — the **pooled** URI (pgbouncer, port `6543`)
+- `DIRECT_URL` — the **direct** URI (port `5432`)
+
+Alternatively, with those two URIs set you can skip the SQL editor and run `npx prisma db push` instead.
 
 ### 4. Run
 

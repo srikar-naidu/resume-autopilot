@@ -1,26 +1,44 @@
+-- Resume Autopilot — initial schema
+-- Paste-ready for the Supabase SQL editor (Project → SQL Editor → New query → Run).
+-- Generated from prisma/schema.prisma with:
+--   npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script
+-- Made idempotent so it is safe to run more than once.
+
 -- CreateSchema
 CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateEnum
-CREATE TYPE "EntityType" AS ENUM ('PROFILE_FIELD', 'EDUCATION', 'EXPERIENCE', 'PROJECT', 'SKILL', 'ACHIEVEMENT', 'CERTIFICATION', 'CONTRIBUTION', 'COURSE', 'LEADERSHIP');
+DO $$ BEGIN
+  CREATE TYPE "EntityType" AS ENUM ('PROFILE_FIELD', 'EDUCATION', 'EXPERIENCE', 'PROJECT', 'SKILL', 'ACHIEVEMENT', 'CERTIFICATION', 'CONTRIBUTION', 'COURSE', 'LEADERSHIP');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- CreateEnum
-CREATE TYPE "SourceKind" AS ENUM ('upload', 'github', 'manual', 'ai_suggestion');
+DO $$ BEGIN
+  CREATE TYPE "SourceKind" AS ENUM ('upload', 'github', 'manual', 'ai_suggestion');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- CreateEnum
-CREATE TYPE "VerificationStatus" AS ENUM ('unverified', 'verified', 'contradicted');
+DO $$ BEGIN
+  CREATE TYPE "VerificationStatus" AS ENUM ('unverified', 'verified', 'contradicted');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- CreateEnum
-CREATE TYPE "ApprovalStatus" AS ENUM ('pending', 'approved', 'rejected', 'deferred');
+DO $$ BEGIN
+  CREATE TYPE "ApprovalStatus" AS ENUM ('pending', 'approved', 'rejected', 'deferred');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- CreateEnum
-CREATE TYPE "VersionKind" AS ENUM ('MASTER', 'JOB');
+DO $$ BEGIN
+  CREATE TYPE "VersionKind" AS ENUM ('MASTER', 'JOB');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- CreateEnum
-CREATE TYPE "SyncStatus" AS ENUM ('running', 'succeeded', 'partial', 'rate_limited', 'reauth_required', 'failed');
+DO $$ BEGIN
+  CREATE TYPE "SyncStatus" AS ENUM ('running', 'succeeded', 'partial', 'rate_limited', 'reauth_required', 'failed');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- CreateTable
-CREATE TABLE "User" (
+CREATE TABLE IF NOT EXISTS "User" (
     "id" TEXT NOT NULL,
     "name" TEXT,
     "email" TEXT,
@@ -33,7 +51,7 @@ CREATE TABLE "User" (
 );
 
 -- CreateTable
-CREATE TABLE "Account" (
+CREATE TABLE IF NOT EXISTS "Account" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "type" TEXT NOT NULL,
@@ -51,7 +69,7 @@ CREATE TABLE "Account" (
 );
 
 -- CreateTable
-CREATE TABLE "Session" (
+CREATE TABLE IF NOT EXISTS "Session" (
     "id" TEXT NOT NULL,
     "sessionToken" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
@@ -61,14 +79,14 @@ CREATE TABLE "Session" (
 );
 
 -- CreateTable
-CREATE TABLE "VerificationToken" (
+CREATE TABLE IF NOT EXISTS "VerificationToken" (
     "identifier" TEXT NOT NULL,
     "token" TEXT NOT NULL,
     "expires" TIMESTAMP(3) NOT NULL
 );
 
 -- CreateTable
-CREATE TABLE "CareerProfile" (
+CREATE TABLE IF NOT EXISTS "CareerProfile" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "fullName" TEXT NOT NULL DEFAULT '',
@@ -89,7 +107,7 @@ CREATE TABLE "CareerProfile" (
 );
 
 -- CreateTable
-CREATE TABLE "CareerEntity" (
+CREATE TABLE IF NOT EXISTS "CareerEntity" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "type" "EntityType" NOT NULL,
@@ -114,7 +132,7 @@ CREATE TABLE "CareerEntity" (
 );
 
 -- CreateTable
-CREATE TABLE "TemplateProfile" (
+CREATE TABLE IF NOT EXISTS "TemplateProfile" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "payload" JSONB NOT NULL,
@@ -126,7 +144,7 @@ CREATE TABLE "TemplateProfile" (
 );
 
 -- CreateTable
-CREATE TABLE "ResumeDocument" (
+CREATE TABLE IF NOT EXISTS "ResumeDocument" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "filename" TEXT NOT NULL,
@@ -140,7 +158,7 @@ CREATE TABLE "ResumeDocument" (
 );
 
 -- CreateTable
-CREATE TABLE "ResumeVersion" (
+CREATE TABLE IF NOT EXISTS "ResumeVersion" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "number" INTEGER NOT NULL,
@@ -156,7 +174,7 @@ CREATE TABLE "ResumeVersion" (
 );
 
 -- CreateTable
-CREATE TABLE "InboxItem" (
+CREATE TABLE IF NOT EXISTS "InboxItem" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "entityType" "EntityType" NOT NULL,
@@ -178,7 +196,7 @@ CREATE TABLE "InboxItem" (
 );
 
 -- CreateTable
-CREATE TABLE "GithubConnection" (
+CREATE TABLE IF NOT EXISTS "GithubConnection" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "login" TEXT NOT NULL,
@@ -193,7 +211,7 @@ CREATE TABLE "GithubConnection" (
 );
 
 -- CreateTable
-CREATE TABLE "GithubSyncRun" (
+CREATE TABLE IF NOT EXISTS "GithubSyncRun" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "status" "SyncStatus" NOT NULL,
@@ -206,7 +224,7 @@ CREATE TABLE "GithubSyncRun" (
 );
 
 -- CreateTable
-CREATE TABLE "GithubContributionStat" (
+CREATE TABLE IF NOT EXISTS "GithubContributionStat" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "period" TEXT NOT NULL,
@@ -221,7 +239,7 @@ CREATE TABLE "GithubContributionStat" (
 );
 
 -- CreateTable
-CREATE TABLE "MergedPullRequest" (
+CREATE TABLE IF NOT EXISTS "MergedPullRequest" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "htmlUrl" TEXT NOT NULL,
@@ -237,7 +255,7 @@ CREATE TABLE "MergedPullRequest" (
 );
 
 -- CreateTable
-CREATE TABLE "JobTarget" (
+CREATE TABLE IF NOT EXISTS "JobTarget" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "title" TEXT NOT NULL DEFAULT '',
@@ -249,85 +267,113 @@ CREATE TABLE "JobTarget" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+CREATE UNIQUE INDEX IF NOT EXISTS "User_email_key" ON "User"("email");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Account_provider_providerAccountId_key" ON "Account"("provider", "providerAccountId");
+CREATE UNIQUE INDEX IF NOT EXISTS "Account_provider_providerAccountId_key" ON "Account"("provider", "providerAccountId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Session_sessionToken_key" ON "Session"("sessionToken");
+CREATE UNIQUE INDEX IF NOT EXISTS "Session_sessionToken_key" ON "Session"("sessionToken");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "VerificationToken_token_key" ON "VerificationToken"("token");
+CREATE UNIQUE INDEX IF NOT EXISTS "VerificationToken_token_key" ON "VerificationToken"("token");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "VerificationToken_identifier_token_key" ON "VerificationToken"("identifier", "token");
+CREATE UNIQUE INDEX IF NOT EXISTS "VerificationToken_identifier_token_key" ON "VerificationToken"("identifier", "token");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "CareerProfile_userId_key" ON "CareerProfile"("userId");
+CREATE UNIQUE INDEX IF NOT EXISTS "CareerProfile_userId_key" ON "CareerProfile"("userId");
 
 -- CreateIndex
-CREATE INDEX "CareerEntity_userId_type_idx" ON "CareerEntity"("userId", "type");
+CREATE INDEX IF NOT EXISTS "CareerEntity_userId_type_idx" ON "CareerEntity"("userId", "type");
 
 -- CreateIndex
-CREATE INDEX "CareerEntity_userId_sourceKey_idx" ON "CareerEntity"("userId", "sourceKey");
+CREATE INDEX IF NOT EXISTS "CareerEntity_userId_sourceKey_idx" ON "CareerEntity"("userId", "sourceKey");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "TemplateProfile_userId_key" ON "TemplateProfile"("userId");
+CREATE UNIQUE INDEX IF NOT EXISTS "TemplateProfile_userId_key" ON "TemplateProfile"("userId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "ResumeVersion_userId_number_key" ON "ResumeVersion"("userId", "number");
+CREATE UNIQUE INDEX IF NOT EXISTS "ResumeVersion_userId_number_key" ON "ResumeVersion"("userId", "number");
 
 -- CreateIndex
-CREATE INDEX "InboxItem_userId_status_idx" ON "InboxItem"("userId", "status");
+CREATE INDEX IF NOT EXISTS "InboxItem_userId_status_idx" ON "InboxItem"("userId", "status");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "GithubConnection_userId_key" ON "GithubConnection"("userId");
+CREATE UNIQUE INDEX IF NOT EXISTS "GithubConnection_userId_key" ON "GithubConnection"("userId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "GithubContributionStat_userId_period_key" ON "GithubContributionStat"("userId", "period");
+CREATE UNIQUE INDEX IF NOT EXISTS "GithubContributionStat_userId_period_key" ON "GithubContributionStat"("userId", "period");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "MergedPullRequest_userId_htmlUrl_key" ON "MergedPullRequest"("userId", "htmlUrl");
+CREATE UNIQUE INDEX IF NOT EXISTS "MergedPullRequest_userId_htmlUrl_key" ON "MergedPullRequest"("userId", "htmlUrl");
 
 -- AddForeignKey
-ALTER TABLE "Account" ADD CONSTRAINT "Account_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "Account" ADD CONSTRAINT "Account_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "Session" ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "Session" ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "CareerProfile" ADD CONSTRAINT "CareerProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "CareerProfile" ADD CONSTRAINT "CareerProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "CareerEntity" ADD CONSTRAINT "CareerEntity_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "CareerEntity" ADD CONSTRAINT "CareerEntity_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "TemplateProfile" ADD CONSTRAINT "TemplateProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "TemplateProfile" ADD CONSTRAINT "TemplateProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "ResumeDocument" ADD CONSTRAINT "ResumeDocument_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "ResumeDocument" ADD CONSTRAINT "ResumeDocument_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "ResumeVersion" ADD CONSTRAINT "ResumeVersion_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "ResumeVersion" ADD CONSTRAINT "ResumeVersion_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "ResumeVersion" ADD CONSTRAINT "ResumeVersion_jobTargetId_fkey" FOREIGN KEY ("jobTargetId") REFERENCES "JobTarget"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "ResumeVersion" ADD CONSTRAINT "ResumeVersion_jobTargetId_fkey" FOREIGN KEY ("jobTargetId") REFERENCES "JobTarget"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "InboxItem" ADD CONSTRAINT "InboxItem_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "InboxItem" ADD CONSTRAINT "InboxItem_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "GithubConnection" ADD CONSTRAINT "GithubConnection_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "GithubConnection" ADD CONSTRAINT "GithubConnection_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "GithubSyncRun" ADD CONSTRAINT "GithubSyncRun_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "GithubSyncRun" ADD CONSTRAINT "GithubSyncRun_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "GithubContributionStat" ADD CONSTRAINT "GithubContributionStat_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "GithubContributionStat" ADD CONSTRAINT "GithubContributionStat_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "MergedPullRequest" ADD CONSTRAINT "MergedPullRequest_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "MergedPullRequest" ADD CONSTRAINT "MergedPullRequest_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- AddForeignKey
-ALTER TABLE "JobTarget" ADD CONSTRAINT "JobTarget_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  ALTER TABLE "JobTarget" ADD CONSTRAINT "JobTarget_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;

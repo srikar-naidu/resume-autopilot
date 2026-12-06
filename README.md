@@ -206,9 +206,9 @@ With `AUTH_DEV_MODE=true` (the example default) you can sign in without GitHub O
 | `AUTH_GITHUB_SECRET` | No | GitHub OAuth app client secret |
 | `TOKEN_ENCRYPTION_KEY` | No | AES-256-GCM key (32 bytes, base64) for GitHub tokens; falls back to a dev key if unset |
 | `AUTH_DEV_MODE` | No | `true` enables password-free dev sign-in and simulated GitHub |
-| `OPENAI_API_KEY` | No | Enables AI extraction; heuristics are always available |
-| `AI_BASE_URL` | No | OpenAI-compatible base URL |
-| `AI_MODEL` | No | Model name |
+| `GROQ_API_KEY` | No | Groq API key ([console.groq.com/keys](https://console.groq.com/keys)); enables AI extraction, otherwise heuristics are used |
+| `GROQ_MODEL` | No | Groq model id (default `openai/gpt-oss-120b`) |
+| `GROQ_BASE_URL` | No | Groq API base URL (default `https://api.groq.com/openai/v1`) |
 | `NEXT_PUBLIC_SUPABASE_URL` | No | Only needed if you add the Supabase SDK / Storage |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Same as above |
 | `SUPABASE_SERVICE_ROLE_KEY` | No | Same as above |
@@ -292,7 +292,7 @@ Enums: `EntityType`, `SourceKind`, `VerificationStatus`, `ApprovalStatus`, `Vers
 
 ## AI extraction (optional)
 
-Set `OPENAI_API_KEY` (and optionally `AI_BASE_URL` / `AI_MODEL`) to enable AI-assisted extraction. Output is validated with Zod; when no key is configured, heuristics are always available. AI is never required for the app to function.
+AI-assisted extraction runs on **Groq** via [`src/lib/ai/groq.ts`](./src/lib/ai/groq.ts), a thin client over Groq's OpenAI-compatible Chat Completions API. Set `GROQ_API_KEY` (and optionally `GROQ_MODEL` / `GROQ_BASE_URL`) to enable it. Output is validated with Zod; when no key is configured, the regex/heuristic fallback is always available, so AI is never required for the app to function.
 
 ## Testing
 

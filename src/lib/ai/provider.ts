@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { groqChat, isGroqConfigured } from "@/lib/ai/groq";
 
 const inboxSchema = z.object({
   entityType: z.enum([
@@ -25,33 +26,21 @@ export type InboxExtraction = z.infer<typeof inboxSchema>;
 
 export async function extractAchievementFromText(text: string): Promise<InboxExtraction> {
   const heuristic = heuristicExtract(text);
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) return heuristic;
+  if (!isGroqConfigured()) return heuristic;
 
   try {
-    const res = await fetch(`${process.env.AI_BASE_URL || "https://api.openai.com/v1"}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.AI_MODEL || "gpt-4o-mini",
-        response_format: { type: "json_object" },
-        temperature: 0.2,
-        messages: [
-          {
-            role: "system",
-            content:
-              "Extract a resume achievement as JSON. Never invent metrics, technologies, dates, or employers that are not in the user text. If unknown, use empty strings. Fields: entityType, title, organization, date, description, technologies, evidenceUrl, suggestedBullet.",
-          },
-          { role: "user", content: text },
-        ],
-      }),
+    const content = await groqChat({
+      json: true,
+      temperature: 0.2,
+      messages: [
+        {
+          role: "system",
+          content:
+            "Extract a resume achievement as JSON. Never invent metrics, technologies, dates, or employers that are not in the user text. If unknown, use empty strings. Fields: entityType, title, organization, date, description, technologies, evidenceUrl, suggestedBullet.",
+        },
+        { role: "user", content: text },
+      ],
     });
-    if (!res.ok) return heuristic;
-    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const content = json.choices?.[0]?.message?.content;
     if (!content) return heuristic;
     const parsed = inboxSchema.safeParse(JSON.parse(content));
     if (!parsed.success) return heuristic;

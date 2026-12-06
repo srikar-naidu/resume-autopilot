@@ -52,7 +52,7 @@ All modules live under `src/`:
 | DOCX parse/write | `mammoth` extract; `docx` mutate when structure allows | Fallback: HTML reconstruction |
 | PDF generate | Playwright Chromium print-to-PDF from template-styled HTML | Deterministic CSS, not AI layout |
 | PDF validate | `pdf-lib` page count; pdf.js text items | Tests in `TESTING.md` |
-| AI | OpenAI-compatible HTTP (`OPENAI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`) | Optional; heuristic fallback |
+| AI | Groq Chat Completions (`GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_BASE_URL`) | Optional; heuristic fallback |
 | Tests | Vitest (unit), Playwright (e2e) | |
 
 **Justified alternative:** If PostgreSQL is unavailable locally, `DATABASE_URL` may point at a Docker Compose Postgres. SQLite is **not** the production dialect.
@@ -125,7 +125,7 @@ Pipeline:
 
 - Server-only. Structured JSON via schema. Zod parse; on failure retry once then heuristic extract.
 - Prompts never instruct fabrication of metrics.
-- If `OPENAI_API_KEY` missing, extractors use regex/heuristics; inbox NLP returns “AI unavailable” with manual form.
+- If `GROQ_API_KEY` missing, extractors use regex/heuristics; inbox NLP returns “AI unavailable” with manual form.
 
 ## 9. Security
 
@@ -140,8 +140,8 @@ Pipeline:
 ## 10. Deployment
 
 - Node 20+.
-- Env: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_URL`, `TOKEN_ENCRYPTION_KEY`, `OPENAI_API_KEY` (optional), `AI_BASE_URL`, `AI_MODEL`, `AUTH_DEV_MODE`, `PLAYWRIGHT_BROWSERS_PATH` as needed.
-- Docker Compose: `postgres` + `app`.
+- Env: `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_URL`, `TOKEN_ENCRYPTION_KEY`, `GROQ_API_KEY` (optional), `GROQ_MODEL`, `GROQ_BASE_URL`, `AUTH_DEV_MODE`, `PLAYWRIGHT_BROWSERS_PATH` as needed.
+- Supabase Postgres (SQL editor migration or `prisma db push`); no local container required.
 - Never commit `.env`. Provide `.env.example`.
 
 ## 11. Technical constraints

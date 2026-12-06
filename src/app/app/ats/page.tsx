@@ -1,7 +1,9 @@
+import { ShieldCheck } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { GenerateButton } from "@/components/forms/sync-button";
 
 type Snapshot = {
@@ -31,7 +33,11 @@ export default async function AtsPage() {
         </div>
         <GenerateButton />
       </div>
-      <Card>
+      <Card className="overflow-hidden">
+        <span
+          className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent"
+          aria-hidden
+        />
         <CardTitle>Score</CardTitle>
         <p className="mt-2 text-3xl font-semibold tabular-nums">{latest ? `${latest.atsScore}/100` : "—"}</p>
       </Card>
@@ -48,6 +54,13 @@ export default async function AtsPage() {
             <p className="mt-1 text-sm text-muted">How to improve: {check.improve}</p>
           </Card>
         ))}
+        {!checks.length ? (
+          <EmptyState
+            icon={ShieldCheck}
+            title="No checks yet"
+            description="Generate a resume version to score it against internal, measurable checks."
+          />
+        ) : null}
       </div>
     </div>
   );

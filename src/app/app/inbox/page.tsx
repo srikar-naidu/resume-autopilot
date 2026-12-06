@@ -1,7 +1,9 @@
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import { Inbox } from "lucide-react";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { InboxActions, InboxComposer } from "@/components/forms/inbox-form";
 
 export default async function InboxPage() {
@@ -39,7 +41,13 @@ export default async function InboxPage() {
           </div>
         </Card>
       ))}
-      {!items.length ? <p className="text-sm text-muted">Inbox is empty.</p> : null}
+      {!items.length ? (
+        <EmptyState
+          icon={Inbox}
+          title="Inbox is clear"
+          description="Nothing is waiting for approval. New achievements land here before they touch your resume."
+        />
+      ) : null}
     </div>
   );
 }

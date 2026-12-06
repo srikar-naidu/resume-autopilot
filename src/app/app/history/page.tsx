@@ -1,7 +1,9 @@
+import { History } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatDate } from "@/lib/utils";
 
 type Snapshot = {
@@ -55,7 +57,13 @@ export default async function HistoryPage() {
           </Card>
         );
       })}
-      {!versions.length ? <p className="text-sm text-muted">No versions yet.</p> : null}
+      {!versions.length ? (
+        <EmptyState
+          icon={History}
+          title="No versions yet"
+          description="Every generated PDF is kept here so you can compare changes over time."
+        />
+      ) : null}
     </div>
   );
 }

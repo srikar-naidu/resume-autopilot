@@ -1,6 +1,8 @@
+import { FileText } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { Card, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { GenerateButton } from "@/components/forms/sync-button";
 
 export default async function PreviewPage() {
@@ -25,7 +27,12 @@ export default async function PreviewPage() {
           {original ? (
             <iframe title="Original resume" className="mt-3 h-[720px] w-full rounded-md border border-border bg-white" src={`/api/resume/file/${original.id}`} />
           ) : (
-            <p className="mt-3 text-sm text-muted">No original file.</p>
+            <EmptyState
+              className="mt-3"
+              icon={FileText}
+              title="No original file"
+              description="Upload a resume to keep its original layout available for reference."
+            />
           )}
         </Card>
         <Card>
@@ -33,7 +40,12 @@ export default async function PreviewPage() {
           {latest ? (
             <iframe title="Generated resume" className="mt-3 h-[720px] w-full rounded-md border border-border bg-white" src={`/api/resume/file/${latest.id}`} />
           ) : (
-            <p className="mt-3 text-sm text-muted">Generate a version to preview the PDF.</p>
+            <EmptyState
+              className="mt-3"
+              icon={FileText}
+              title="Not generated yet"
+              description="Generate a version to preview the exact PDF that will be downloaded."
+            />
           )}
         </Card>
       </div>

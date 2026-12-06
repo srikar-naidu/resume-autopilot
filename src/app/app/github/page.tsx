@@ -1,8 +1,10 @@
+import { Github } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { orgGroups } from "@/lib/github/sync";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { SyncGithubButton } from "@/components/forms/sync-button";
 import { formatDate } from "@/lib/utils";
 import { signInGithub } from "@/app/actions/auth";
@@ -85,6 +87,14 @@ export default async function GithubPage() {
             </li>
           ))}
         </ul>
+        {!prs.length ? (
+          <EmptyState
+            className="mt-4"
+            icon={Github}
+            title="No merged pull requests yet"
+            description="Run a sync to import merged pull requests from the connected account."
+          />
+        ) : null}
       </Card>
       <Card>
         <CardTitle>Sync history</CardTitle>

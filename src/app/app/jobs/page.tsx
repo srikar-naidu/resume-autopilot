@@ -1,6 +1,8 @@
+import { Target } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { Card, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { JobForm } from "@/components/forms/job-form";
 import { formatDate } from "@/lib/utils";
 
@@ -39,6 +41,13 @@ export default async function JobsPage() {
           </ul>
         </Card>
       ))}
+      {!jobs.length ? (
+        <EmptyState
+          icon={Target}
+          title="No tailored versions yet"
+          description="Paste a job description above to generate a version that reuses your approved facts."
+        />
+      ) : null}
     </div>
   );
 }

@@ -1,6 +1,8 @@
+import { PenLine } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { Card, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { EntityToggle } from "@/components/forms/entity-toggle";
 import { GenerateButton } from "@/components/forms/sync-button";
 import { templateProfileSchema } from "@/lib/template/schema";
@@ -45,6 +47,13 @@ export default async function EditorPage() {
             <EntityToggle id={entity.id} includeInResume={entity.includeInResume} />
           </Card>
         ))}
+        {!entities.length ? (
+          <EmptyState
+            icon={PenLine}
+            title="Nothing approved to include"
+            description="Approve entries in your career record or inbox, then choose which ones belong on the page."
+          />
+        ) : null}
       </div>
     </div>
   );

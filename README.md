@@ -74,7 +74,7 @@ These are invariants, not suggestions. Do not regress them.
 
 - **Framework:** Next.js 15 (App Router), React 19, TypeScript `strict`
 - **Styling:** Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline`), dark-first glass design system
-- **Data:** PostgreSQL + Prisma ORM (Supabase or local Docker)
+- **Data:** PostgreSQL + Prisma ORM (Supabase)
 - **Auth:** Auth.js v5 (`next-auth` beta) with the Prisma adapter — GitHub OAuth + a dev-mode Credentials provider
 - **PDF:** `pdf-lib` for generation (Times core-font mapping with a `PDF_ENGINE_FALLBACK` limitation code), `unpdf` for PDF text extraction
 - **Documents:** `mammoth` (DOCX), `jszip`
@@ -155,7 +155,7 @@ docs/                  # PRD, TRD, MEMORY, APP_FLOW, DESIGN, RESUME_ENGINE, GITH
 ### Prerequisites
 
 - Node.js 20+
-- A PostgreSQL database — either a free **Supabase** project (recommended) or **Docker** for a fully local instance
+- A free **Supabase** project (used as the PostgreSQL database)
 
 ### 1. Install
 
@@ -175,9 +175,7 @@ At minimum, set `AUTH_SECRET` (any long random string, e.g. `openssl rand -base6
 
 ### 3. Set up the database
 
-**Option A — Supabase (recommended)**
-
-1. Create a project, then open **Project Settings → Database → Connection string**.
+1. Create a Supabase project, then open **Project Settings → Database → Connection string**.
 2. Put the **pooled** (pgbouncer, port `6543`) URL in `DATABASE_URL` and the **direct** (port `5432`) URL in `DIRECT_URL`.
 3. Either push the schema, or paste the SQL into the Supabase SQL editor:
 
@@ -185,21 +183,6 @@ At minimum, set `AUTH_SECRET` (any long random string, e.g. `openssl rand -base6
 npx prisma db push
 # or: paste supabase/migrations/0001_init.sql into the Supabase SQL editor
 ```
-
-**Option B — local Docker**
-
-```bash
-docker compose up -d
-```
-
-Then set `DATABASE_URL` and `DIRECT_URL` to the local instance:
-
-```
-DATABASE_URL="postgresql://resume:resume@localhost:5432/resume_autopilot"
-DIRECT_URL="postgresql://resume:resume@localhost:5432/resume_autopilot"
-```
-
-and run `npx prisma db push`.
 
 ### 4. Run
 

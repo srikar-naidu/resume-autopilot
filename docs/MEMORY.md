@@ -10,7 +10,7 @@ Resume Autopilot maintains a structured career record and generates a one-page r
 
 - Documentation set complete in `docs/` (10 files).
 - Next.js App Router application implemented under `src/`.
-- Prisma targets **Supabase Postgres** (`DATABASE_URL` pooled :6543 + `DIRECT_URL` direct :5432). `docker-compose.yml` is retained for a fully local Postgres. Init SQL was generated to `supabase/migrations/0001_init.sql` for the Supabase SQL editor. Connection values are placeholders until keys are supplied.
+- Prisma targets **Supabase Postgres** via a single `DATABASE_URL` (Supabase **Session pooler**, `:5432`). Init SQL is generated to `supabase/migrations/0001_init.sql` for the Supabase SQL editor. Connection values are placeholders until keys are supplied.
 - PDF generation uses **pdf-lib** with a stored template profile (fonts mapped to Times core fonts). Limitation code `PDF_ENGINE_FALLBACK` is always attached so the UI does not pretend Chromium print is in use.
 - GitHub: Auth.js OAuth when env is set; otherwise labeled **development mock** (`src/lib/github/mock.ts`).
 - AI inbox extraction is optional; heuristics always available.
@@ -28,7 +28,7 @@ Resume Autopilot maintains a structured career record and generates a one-page r
 8. **AI optional** — Zod-validated structured output; heuristic fallback.
 9. **Dev mode** — `AUTH_DEV_MODE=true` for local use without a GitHub OAuth app.
 10. **Export fail-closed** on page count ≠ 1.
-11. **Supabase Postgres** for hosted data — pooled URL (`?pgbouncer=true`) for the app, `directUrl` for migrations/pushes; the schema is also exportable as plain SQL for the Supabase SQL editor.
+11. **Supabase Postgres** for hosted data — one `DATABASE_URL` (Session pooler) covers both the app and migrations; the schema is also exportable as plain SQL for the Supabase SQL editor.
 
 ## Coding conventions
 

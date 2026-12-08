@@ -140,7 +140,7 @@ Pipeline:
 ## 10. Deployment
 
 - Node 20+.
-- Env: `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_URL`, `TOKEN_ENCRYPTION_KEY`, `GROQ_API_KEY` (optional), `GROQ_MODEL`, `GROQ_BASE_URL`, `AUTH_DEV_MODE`, `PLAYWRIGHT_BROWSERS_PATH` as needed.
+- Env: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_URL`, `TOKEN_ENCRYPTION_KEY`, `GROQ_API_KEY` (optional), `GROQ_MODEL`, `GROQ_BASE_URL`, `AUTH_DEV_MODE`, `PLAYWRIGHT_BROWSERS_PATH` as needed.
 - Supabase Postgres (SQL editor migration or `prisma db push`); no local container required.
 - Never commit `.env`. Provide `.env.example`.
 

@@ -171,18 +171,15 @@ npm install
 cp .env.example .env
 ```
 
-At minimum, set `AUTH_SECRET` (any long random string, e.g. `openssl rand -base64 32`) and a `DATABASE_URL` / `DIRECT_URL`.
+At minimum, set `AUTH_SECRET` (any long random string, e.g. `openssl rand -base64 32`) and a `DATABASE_URL`.
 
 ### 3. Set up the database
 
 Open your Supabase project → **SQL Editor → New query**, paste the contents of [`supabase/migrations/0001_init.sql`](./supabase/migrations/0001_init.sql), and click **Run**. This creates every table, enum, index and foreign key the app uses. The script is idempotent, so it is safe to run more than once.
 
-Then let the app connect: open **Project Settings → Database → Connection string** and copy the two URIs into `.env`:
+Then let the app connect: open **Project Settings → Database → Connection string**, pick the **Session pooler** URI, and paste it into `DATABASE_URL` (replace the `<db-password>` and `<region>` placeholders).
 
-- `DATABASE_URL` — the **pooled** URI (pgbouncer, port `6543`)
-- `DIRECT_URL` — the **direct** URI (port `5432`)
-
-Alternatively, with those two URIs set you can skip the SQL editor and run `npx prisma db push` instead.
+Alternatively, with `DATABASE_URL` set you can skip the SQL editor and run `npx prisma db push` instead.
 
 ### 4. Run
 
@@ -198,8 +195,7 @@ With `AUTH_DEV_MODE=true` (the example default) you can sign in without GitHub O
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | Pooled Postgres URL used at runtime (Supabase pooler on `:6543`, `?pgbouncer=true`) |
-| `DIRECT_URL` | Yes | Direct Postgres URL used by Prisma migrations / `db push` (`:5432`) |
+| `DATABASE_URL` | Yes | Supabase Postgres connection string (Session pooler, `:5432`) |
 | `AUTH_SECRET` | Yes | Auth.js session signing secret |
 | `AUTH_URL` | Yes | App base URL (e.g. `http://localhost:3000`) |
 | `AUTH_GITHUB_ID` | No | GitHub OAuth app client id — provider is only registered when set |
@@ -217,7 +213,7 @@ With `AUTH_DEV_MODE=true` (the example default) you can sign in without GitHub O
 
 ## Database
 
-- **Target:** PostgreSQL via Prisma. The datasource uses `url = env("DATABASE_URL")` (pooled) and `directUrl = env("DIRECT_URL")` (direct), which is the correct pattern for serverless/pgbouncer deployments such as Supabase.
+- **Target:** PostgreSQL via Prisma. The datasource uses a single `url = env("DATABASE_URL")` — paste the Supabase **Session pooler** connection string there (it works for both the app and `prisma db push`).
 - **Schema:** [`prisma/schema.prisma`](./prisma/schema.prisma)
 - **Init SQL:** [`supabase/migrations/0001_init.sql`](./supabase/migrations/0001_init.sql) — generated with `prisma migrate diff`, for the Supabase SQL editor.
 
@@ -333,7 +329,7 @@ Then hard-refresh the browser tab (Ctrl+Shift+R) to drop the old cached client c
 
 **Database connection errors**
 
-Confirm `DATABASE_URL` uses the **pooled** port (`6543`) with `?pgbouncer=true` and `DIRECT_URL` uses the **direct** port (`5432`), then run `npx prisma db push`.
+Confirm `DATABASE_URL` is the Supabase **Session pooler** connection string (`:5432`) with the real database password, then run `npx prisma db push`.
 
 **`prisma` client type errors after a schema change**
 

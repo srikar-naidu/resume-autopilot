@@ -17,6 +17,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             clientId: process.env.AUTH_GITHUB_ID,
             clientSecret: process.env.AUTH_GITHUB_SECRET,
             allowDangerousEmailAccountLinking: true,
+            // GitHub now appends `iss=https://github.com/login/oauth` to the
+            // OAuth callback. The `@auth/core` version pinned by
+            // next-auth@5.0.0-beta.28 omits `issuer` from the GitHub provider,
+            // so Auth.js falls back to "https://authjs.dev" and rejects the
+            // callback with a `Configuration` error. Declaring the issuer here
+            // (deep-merged into the provider at init) makes the `iss` check pass.
+            issuer: "https://github.com/login/oauth",
           }),
         ]
       : []),

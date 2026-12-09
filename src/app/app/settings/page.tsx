@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -20,6 +22,20 @@ export default async function SettingsPage() {
         </p>
         <div className="mt-4">
           <UploadReview />
+        </div>
+      </Card>
+      <Card>
+        <CardTitle>Career record</CardTitle>
+        <p className="mt-1 text-sm text-muted">
+          Your fixed details plus every project, experience, and skill entry. Edit or remove anything from there.
+        </p>
+        <div className="mt-4">
+          <Link
+            href="/app/career"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-accent transition-colors hover:text-accent-hover"
+          >
+            Open career record <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </Card>
       {profile ? (

@@ -4,15 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Eye,
-  FileText,
-  Gauge,
   Github,
-  History,
   Inbox,
   LayoutDashboard,
   PenLine,
   Settings,
-  Target,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -20,14 +16,10 @@ import { Badge } from "@/components/ui/badge";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/app", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/app/career", label: "Career record", icon: FileText },
   { href: "/app/github", label: "GitHub", icon: Github },
   { href: "/app/inbox", label: "Inbox", icon: Inbox },
   { href: "/app/editor", label: "Resume editor", icon: PenLine },
   { href: "/app/preview", label: "Preview", icon: Eye },
-  { href: "/app/ats", label: "ATS quality", icon: Gauge },
-  { href: "/app/history", label: "History", icon: History },
-  { href: "/app/jobs", label: "Job tailoring", icon: Target },
   { href: "/app/settings", label: "Settings", icon: Settings },
 ];
 

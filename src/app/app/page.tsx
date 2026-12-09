@@ -119,19 +119,21 @@ export default async function DashboardPage() {
           value={latest ? `v${latest.number}` : "—"}
           footer={latest ? formatDate(latest.createdAt) : "Not generated yet"}
         />
-        <Card className="lift overflow-hidden">
+        <Link
+          href="/app/ats"
+          className="lift group relative overflow-hidden rounded-2xl border border-border bg-surface/70 p-5 shadow-[var(--shadow-soft)] backdrop-blur-xl"
+        >
           <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent" aria-hidden />
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium uppercase tracking-[0.09em] text-muted">ATS quality</span>
             <ScoreRing score={latest?.atsScore ?? 0} />
           </div>
           <p className="mt-3 text-2xl font-semibold tracking-tight">{latest ? `${latest.atsScore}/100` : "—"}</p>
-          <div className="mt-1 text-xs">
-            <Link href="/app/ats" className="inline-flex items-center gap-1 text-accent transition-colors hover:text-accent-hover">
-              View checks <ArrowRight className="h-3 w-3" />
-            </Link>
+          <div className="mt-1 inline-flex items-center gap-1 text-xs text-accent">
+            View checks
+            <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
           </div>
-        </Card>
+        </Link>
         <Stat
           icon={Github}
           label="GitHub sync"

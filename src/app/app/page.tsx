@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, FileText, Github, Inbox, PenLine, Plus, Target } from "lucide-react";
+import { ArrowRight, FileText, Github, Inbox, PenLine, Plus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
@@ -61,7 +61,6 @@ const QUICK_ACTIONS: { href: string; label: string; icon: LucideIcon; hint: stri
   { href: "/app/inbox", label: "Log an achievement", icon: Plus, hint: "Add evidence in plain language" },
   { href: "/app/github", label: "Sync GitHub", icon: Github, hint: "Pull merged pull requests" },
   { href: "/app/editor", label: "Edit resume", icon: PenLine, hint: "Rank, merge and exclude" },
-  { href: "/app/jobs", label: "Tailor to a job", icon: Target, hint: "Generate a job-specific version" },
 ];
 
 export default async function DashboardPage() {

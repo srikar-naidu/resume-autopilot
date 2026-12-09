@@ -41,7 +41,6 @@ Product and engineering specs live in [`docs/`](./docs).
 - Routes narrative resume changes through an **approval inbox**; numeric GitHub stats update immediately, bullet text does not.
 - Ranks and fits content to a **strictly one-page** PDF using the stored template profile (geometry, typography, section order, colors, columns).
 - Scores the export with **internal, measurable ATS checks** and reports how to improve each one.
-- Generates **job-tailored versions** that can only reuse facts already in the approved record.
 
 ## Product rules
 
@@ -51,7 +50,6 @@ These are invariants, not suggestions. Do not regress them.
 - Never silently overwrite fixed profile fields — only `updateProfileAction` or a confirmed extraction.
 - Never silently swap in a generic resume template.
 - Contribution count ≠ merged PR count ≠ commit count ≠ repository count.
-- Job-tailored versions cannot add facts that are not in the approved record (JD keywords only match existing skills).
 - Export fails closed if the result is not exactly one page.
 - Preview iframes stream the stored PDF from `/api/resume/file/:id`.
 
@@ -67,8 +65,7 @@ These are invariants, not suggestions. Do not regress them.
 | Preview | Side-by-side original upload vs. current generated PDF |
 | ATS | Internal score + per-check outcome (pass / partial / fail) and a concrete "how to improve" |
 | History | Every version preserved and never overwritten, with diffs vs. the previous snapshot |
-| Jobs | Paste a JD, generate a tailored version, see matched vs. ignored keywords |
-| Settings | Replace original resume, edit fixed profile, delete all data |
+| Settings | Replace original resume, open the career record, edit fixed profile, delete all data |
 
 ## Tech stack
 
@@ -242,16 +239,15 @@ Every query is scoped by `userId` taken from the session.
 | --- | --- |
 | `/` | Landing page |
 | `/login` | Sign in (GitHub OAuth + dev mode) |
-| `/app` | Dashboard — score ring, stats, quick actions, upload-first empty state |
-| `/app/career` | Career record: fixed profile + entities |
+| `/app` | Dashboard — score ring, stats, quick actions, ATS link, upload-first empty state |
+| `/app/career` | Career record: fixed profile + entities (linked from Settings) |
 | `/app/inbox` | Achievement approval inbox |
 | `/app/github` | GitHub connection, sync history, merged PRs |
 | `/app/editor` | Choose what is included |
 | `/app/preview` | Original vs. generated PDF |
-| `/app/ats` | ATS score + checks |
+| `/app/ats` | ATS score + checks (linked from the Dashboard card) |
 | `/app/history` | Version history |
-| `/app/jobs` | Job tailoring |
-| `/app/settings` | Replace original, edit profile, delete data |
+| `/app/settings` | Replace original, open career record, edit profile, delete data |
 
 ### API
 

@@ -351,9 +351,18 @@ function guessName(lines: string[]) {
   return candidate ?? "";
 }
 
+const LOCATION_PART_RE = /^[A-Z][A-Za-z.'-]*(?:\s[A-Z][A-Za-z.'-]*)*,\s*[A-Z][A-Za-z.'-]*(?:\s[A-Z][A-Za-z.'-]*)*$/;
+
 function guessLocation(text: string) {
-  const m = text.match(/\b([A-Z][a-zA-Z]+(?:\s[A-Z][a-zA-Z]+)?,\s*[A-Z]{2,})\b/);
-  return m?.[0] ?? "";
+  // "City, ST" / "City, State"
+  const strict = text.match(/\b([A-Z][a-zA-Z]+(?:\s[A-Z][a-zA-Z]+)?,\s*[A-Z]{2,})\b/);
+  if (strict) return strict[0];
+  // "City, Country" (e.g. "Hyderabad, India") — check each contact segment.
+  for (const part of text.split("|")) {
+    const candidate = part.trim();
+    if (LOCATION_PART_RE.test(candidate)) return candidate;
+  }
+  return "";
 }
 
 function baseEntity(type: DraftEntity["type"], title: string): DraftEntity {

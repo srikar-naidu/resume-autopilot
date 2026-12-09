@@ -46,6 +46,19 @@ describe("parseResumeText", () => {
     expect(projects.map((p) => p.title)).toEqual(["Alpha Platform [Live]", "Beta Agent [GitHub]"]);
   });
 
+  it("captures a City, Country location from the contact block", () => {
+    const text = [
+      "P SRIKAR NAIDU",
+      "GenAI Developer | Python • Full-Stack Development",
+      "Hyderabad, India | +91 7989234804 | nsrikar24@gmail.com",
+      "LinkedIn | GitHub",
+      "",
+      "Skills",
+      "TypeScript",
+    ].join("\n");
+    expect(parseResumeText(text).profile.location).toBe("Hyderabad, India");
+  });
+
   it("recovers evidence URLs from PDF link annotations", () => {
     const text = [
       "Projects",

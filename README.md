@@ -318,7 +318,7 @@ Dark-first glass design system with an emerald accent, Inter + JetBrains Mono, a
 
 **`TypeError: __webpack_modules__[moduleId] is not a function`**
 
-This is a stale `.next` build-cache mismatch (commonly caused by running a production `next build` and then `next dev` on top of it). `npm run dev` clears the cache first via the `predev` hook. To recover manually:
+This is a stale `.next` build-cache mismatch (commonly caused by running a production `next build` and then `next dev` on top of it). `npm run dev` no longer wipes `.next` — keeping the cache is what makes repeat route compiles fast. If the error appears, clear it explicitly:
 
 ```bash
 npm run clean
@@ -336,12 +336,7 @@ Confirm `DATABASE_URL` is the Supabase **Session pooler** connection string (`:5
 The Session-mode pooler caps the whole project at ~15 client connections. Prisma's default pool (`num_cpus * 2 + 1`, e.g. 9) can exhaust that on its own once more than one dev server is running — which happens easily because a stopped `next dev` can leave its pool open. Fixes:
 
 - Keep `connection_limit` low on `DATABASE_URL` (this repo uses `?connection_limit=5&pool_timeout=30`).
-- Make sure only **one** `next dev` is running; kill leftovers before restarting:
-
-```bash
-Get-Process node | Where-Object { $_.Path -like '*resume-autopilot*' } # inspect
-Get-Process node -ErrorAction SilentlyContinue | Stop-Process -Force  # last resort
-```
+- Make sure only **one** `next dev` is running. `npm run dev` runs `predev → freeport`, which kills whatever is listening on `:3000` and then runs `next dev -p 3000`, so the server always owns port 3000 instead of silently falling back to `:3001`.
 
 **`prisma` client type errors after a schema change**
 

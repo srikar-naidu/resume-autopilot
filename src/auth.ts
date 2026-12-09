@@ -47,6 +47,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         ]
       : []),
   ],
+  events: {
+    /**
+     * Auth.js only writes provider tokens onto the Account row during the
+     * *first* link; subsequent sign-ins leave the stored tokens untouched.
+     * GitHub OAuth Apps with "Expire user authorization tokens" enabled rotate
+     * the refresh token on every exchange, so a re-authorization must overwrite
+     * the stored tokens — otherwise signing in again leaves the dead tokens in
+     * place and every sync keeps failing with 401.
+     */
+    async signIn({ user, account }) {
+      if (account?.provider !== "github" || !account.access_token) return;
+      await prisma.account.updateMany({
+        where: { userId: user.id, provider: "github" },
+        data: {
+          access_token: account.access_token,
+          refresh_token: account.refresh_token ?? undefined,
+          expires_at: account.expires_at ?? null,
+          token_type: account.token_type ?? undefined,
+          scope: account.scope ?? undefined,
+        },
+      });
+    },
+  },
   callbacks: {
     jwt({ token, user, account }) {
       if (user) token.sub = user.id;

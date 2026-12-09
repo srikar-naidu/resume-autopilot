@@ -19,7 +19,12 @@ export function SyncGithubButton({ periodDays = 365 }: { periodDays?: number | n
           start(async () => {
             setError(null);
             try {
-              const s = await syncGithubAction(periodDays);
+              const result = await syncGithubAction(periodDays);
+              if (!result.ok) {
+                setError(result.message);
+                return;
+              }
+              const s = result.summary;
               setSummary(
                 `GitHub sync completed: ${s.newMergedPrs} new merged PRs. ${s.organizationsTouched} organizations updated. ${s.newRepositories} new repositories. ${s.achievementsSuggested} achievements suggested.${s.usedMock ? " (simulated data)" : ""}${s.truncated ? " Results truncated by GitHub search limits." : ""}`,
               );
@@ -51,7 +56,7 @@ export function SyncAndUpdateButton() {
           start(async () => {
             setError(null);
             try {
-              await syncGithubAction(365).catch(() => undefined);
+              await syncGithubAction(365);
               const gen = await generateMasterAction();
               setMessage(
                 `Created version ${gen.number}. ATS ${gen.atsScore}/100.${gen.dropped.length ? ` Held out: ${gen.dropped.join(", ")}` : ""}`,

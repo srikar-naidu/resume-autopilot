@@ -1,8 +1,9 @@
 import { ApprovalStatus, EntityType, SourceKind } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { decryptSecret, encryptSecret } from "@/lib/crypto";
+import { encryptSecret } from "@/lib/crypto";
 import { liveGithubClient } from "@/lib/github/client";
 import { mockGithubClient } from "@/lib/github/mock";
+import { getGithubAccessToken } from "@/lib/github/token";
 import type { GithubSyncSnapshot } from "@/lib/github/types";
 export { orgGroups } from "@/lib/github/types";
 
@@ -20,28 +21,28 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
     if (useMock) {
       snapshot = await mockGithubClient.fetchSnapshot({ periodDays });
     } else {
-      const token = connection?.encryptedToken
-        ? decryptSecret(connection.encryptedToken)
-        : account?.access_token;
-      if (!token) {
+      const access = await getGithubAccessToken(userId);
+      if (!access.ok) {
         await prisma.githubSyncRun.create({
           data: {
             userId,
             status: "reauth_required",
             summary: {},
-            error: "Connect GitHub with OAuth before syncing.",
+            error: access.message,
           },
         });
-        throw new Error("Connect GitHub with OAuth before syncing.");
+        const err = new Error(access.message);
+        (err as Error & { code?: string }).code = access.code;
+        throw err;
       }
-      snapshot = await liveGithubClient.fetchSnapshot({ periodDays, token });
+      snapshot = await liveGithubClient.fetchSnapshot({ periodDays, token: access.token });
       await prisma.githubConnection.upsert({
         where: { userId },
         create: {
           userId,
           login: snapshot.login,
           githubUserId: snapshot.githubUserId,
-          encryptedToken: encryptSecret(token),
+          encryptedToken: encryptSecret(access.token),
         },
         update: {
           login: snapshot.login,

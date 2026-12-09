@@ -40,9 +40,11 @@ export default async function GithubPage() {
           access token field.
         </div>
       ) : null}
-      {!account && !mock ? (
+      {!mock ? (
         <form action={signInGithub}>
-          <Button type="submit">Connect GitHub with OAuth</Button>
+          <Button type="submit" variant={account ? "secondary" : "default"}>
+            {account ? "Reconnect GitHub" : "Connect GitHub with OAuth"}
+          </Button>
         </form>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

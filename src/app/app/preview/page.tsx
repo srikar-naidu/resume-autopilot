@@ -35,7 +35,7 @@ export default async function PreviewPage() {
               title={original ? "Original file is empty" : "No original file"}
               description={
                 original
-                  ? "The stored copy of your upload is empty, so it can't be previewed. Re-upload your resume from the Dashboard or Settings."
+                  ? "The stored copy of your upload is empty, so it can't be previewed. Re-upload your resume from Settings → Replace original resume."
                   : "Upload a resume to keep its original layout available for reference."
               }
             />

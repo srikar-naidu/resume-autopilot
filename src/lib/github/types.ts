@@ -46,3 +46,40 @@ export function orgGroups(prs: { groupKey: string; orgLogin: string; htmlUrl: st
   }
   return [...map.entries()].map(([key, v]) => ({ key, ...v }));
 }
+
+/**
+ * The organizations a user has landed merged PRs in, ranked by count.
+ * Personal repositories and other users' repositories are deliberately excluded —
+ * only real GitHub organizations count.
+ */
+export function topOrgContributions(
+  prs: { ownerType: string; orgLogin: string }[],
+  limit = 3,
+): { login: string; label: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const pr of prs) {
+    if (pr.ownerType !== "Organization") continue;
+    counts.set(pr.orgLogin, (counts.get(pr.orgLogin) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([login, count]) => ({ login, label: prettyOrgLabel(login), count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+    .slice(0, limit);
+}
+
+/** "Open source: 52 merged PRs to Codercops, 3 merged PRs to Kestra and 2 merged PRs to Spark" */
+export function formatOpenSourceLine(orgs: { label: string; count: number }[]): string {
+  if (!orgs.length) return "";
+  const parts = orgs.map((o) => `${o.count} merged PR${o.count === 1 ? "" : "s"} to ${o.label}`);
+  const tail = parts.pop() as string;
+  return `Open source: ${parts.length ? `${parts.join(", ")} and ${tail}` : tail}`;
+}
+
+function prettyOrgLabel(login: string) {
+  return login
+    .replace(/[-_]+/g, " ")
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}

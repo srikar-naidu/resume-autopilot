@@ -1,10 +1,64 @@
 import { prisma } from "@/lib/db";
-import { rankEntities, planOnePageFit } from "@/lib/engine/rank";
+import { rankEntities, planOnePageFit, type RankedEntity } from "@/lib/engine/rank";
 import { renderResumePdf, validatePdf } from "@/lib/render/pdf";
+import { overlayResumePdf, type LineRewrite } from "@/lib/render/overlay";
 import { analyzeResume } from "@/lib/ats/score";
-import { saveUserFile } from "@/lib/storage";
-import { defaultTemplateProfile, templateProfileSchema } from "@/lib/template/schema";
-import { VersionKind, type Prisma } from "@prisma/client";
+import { readUserFile, saveUserFile } from "@/lib/storage";
+import { defaultTemplateProfile, templateProfileSchema, type TemplateProfilePayload } from "@/lib/template/schema";
+import { formatOpenSourceLine, topOrgContributions } from "@/lib/github/types";
+import { VersionKind, type CareerProfile, type Prisma } from "@prisma/client";
+
+type Rendered = { bytes: Uint8Array; pageCount: number; text: string; limitations: string[] };
+
+/**
+ * Prefer editing the user's uploaded resume *in place* — its layout, fonts and
+ * sections survive untouched and only the GitHub open-source line is refreshed.
+ * Falls back to a full reconstruction when no usable original exists.
+ */
+async function renderResume(
+  userId: string,
+  profile: CareerProfile,
+  template: TemplateProfilePayload,
+  entities: RankedEntity[],
+): Promise<Rendered> {
+  const edited = await editOriginalInPlace(userId);
+  if (edited) return edited;
+  return renderResumePdf({ profile, template, entities });
+}
+
+async function editOriginalInPlace(userId: string): Promise<Rendered | null> {
+  const original = await prisma.resumeDocument.findFirst({
+    where: { userId, kind: "original" },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!original) return null;
+
+  let originalBytes: Buffer;
+  try {
+    originalBytes = await readUserFile(original.storagePath, userId);
+  } catch {
+    return null;
+  }
+  if (originalBytes.length === 0) return null; // pre-fix uploads were saved 0 bytes
+
+  const prs = await prisma.mergedPullRequest.findMany({
+    where: { userId },
+    select: { ownerType: true, orgLogin: true },
+  });
+  const openSource = formatOpenSourceLine(topOrgContributions(prs, 3));
+
+  const rewrites: LineRewrite[] = [
+    { match: /^[•\-*]\s*open source:/i, replace: () => (openSource ? `• ${openSource}` : null) },
+  ];
+
+  try {
+    const { bytes, pageCount, text } = await overlayResumePdf(originalBytes, rewrites);
+    if (pageCount !== 1) return null;
+    return { bytes, pageCount, text, limitations: ["ORIGINAL_RESUME_EDITED"] };
+  } catch {
+    return null;
+  }
+}
 
 export async function generateResumeVersion(opts: {
   userId: string;
@@ -23,11 +77,7 @@ export async function generateResumeVersion(opts: {
   const ranked = rankEntities(entities, profile.targetRole);
   const fit = planOnePageFit(ranked, 14);
 
-  const rendered = await renderResumePdf({
-    profile,
-    template,
-    entities: fit.keep,
-  });
+  const rendered = await renderResume(opts.userId, profile, template, fit.keep);
 
   const validation = await validatePdf(rendered.bytes, profile.fullName);
   if (!validation.ok) {

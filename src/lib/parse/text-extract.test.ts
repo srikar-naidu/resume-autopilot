@@ -32,4 +32,39 @@ describe("parseResumeText", () => {
     expect(parsed.entities.some((e) => e.type === "EXPERIENCE")).toBe(true);
     expect(parsed.sectionOrder).toContain("education");
   });
+
+  it("splits bulleted entries without blank lines and keeps wrapped bullets together", () => {
+    const text = [
+      "Projects",
+      "Alpha Platform [Live]",
+      "• Built a platform connecting learners and",
+      "industry partners.",
+      "Beta Agent [GitHub]",
+      "• Engineered an autonomous agent",
+    ].join("\n");
+    const projects = parseResumeText(text).entities.filter((e) => e.type === "PROJECT");
+    expect(projects.map((p) => p.title)).toEqual(["Alpha Platform [Live]", "Beta Agent [GitHub]"]);
+  });
+
+  it("recovers evidence URLs from PDF link annotations", () => {
+    const text = [
+      "Projects",
+      "Rubix AI: Career Platform [Live]",
+      "• Built an AI career platform",
+      "Stack: Next.js, Supabase",
+      "AccessDiff: Accessibility Copilot [GitHub]",
+      "• Engineered a diff analyzer",
+    ].join("\n");
+    const links = [
+      { url: "https://rubix.example.com", anchor: "Rubix AI: Career Platform[Live]" },
+      { url: "https://github.com/jane/AccessDiff", anchor: "AccessDiff: Accessibility Copilot[GitHub]" },
+    ];
+    const projects = parseResumeText(text, links).entities.filter((e) => e.type === "PROJECT");
+    expect(projects.map((p) => p.title)).toEqual([
+      "Rubix AI: Career Platform [Live]",
+      "AccessDiff: Accessibility Copilot [GitHub]",
+    ]);
+    expect(projects[0].evidenceUrl).toBe("https://rubix.example.com");
+    expect(projects[1].evidenceUrl).toBe("https://github.com/jane/AccessDiff");
+  });
 });

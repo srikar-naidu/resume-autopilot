@@ -20,6 +20,12 @@ export type DraftEntity = {
   metadata?: Record<string, unknown>;
 };
 
+/** A hyperlink recovered from a PDF link annotation (URL + the visible text it covers). */
+export type ParsedLink = {
+  url: string;
+  anchor: string;
+};
+
 export type ParseResult = {
   rawText: string;
   profile: {
@@ -86,11 +92,67 @@ function firstUrl(text: string, pred: (u: string) => boolean) {
   return urls.find(pred) ?? "";
 }
 
-function splitBlocks(sectionText: string): string[] {
-  return sectionText
+const BULLET_PREFIX = /^\s*[-•●◦*·▪‣]\s+/;
+// Entry titles start with a capital letter or digit; wrapped bullet text usually resumes lowercase.
+const ENTRY_TITLE_RE = /^[A-Z0-9]/;
+const CONTINUATION_LABEL =
+  /^(stack|tech|technolog(y|ies)|tools?|links?|url|github|live|demo|website|impact|results?|location|duration)\b\s*[:—-]/i;
+const LIST_SECTIONS = new Set(["certifications", "achievements", "courses"]);
+
+function stripBullet(line: string) {
+  return line.replace(/^\s*[-•●◦*·▪‣]\s*/, "").trim();
+}
+
+function isDateOnly(line: string) {
+  const stripped = line
+    .replace(/\b(present|current|now|to)\b/gi, "")
+    .replace(/[\d\s().,–—\-/|]/g, "");
+  return stripped.length === 0;
+}
+
+/**
+ * Split a section body into per-entry blocks.
+ * Text extracted from PDFs often has no blank lines, so we also segment on bullets
+ * (list sections) and on title lines that precede a bullet (header sections).
+ */
+function splitSectionBlocks(sectionText: string, sectionId: string): string[] {
+  const lines = sectionText
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (!lines.length) return [];
+
+  const byBlank = sectionText
     .split(/\n{2,}/)
     .map((b) => b.trim())
     .filter(Boolean);
+  if (byBlank.length > 1) return byBlank;
+
+  const out: string[] = [];
+  if (LIST_SECTIONS.has(sectionId)) {
+    for (const line of lines) {
+      if (!out.length || BULLET_PREFIX.test(line)) out.push(line);
+      else out[out.length - 1] += `\n${line}`;
+    }
+    return out;
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const next = lines[i + 1];
+    // A new entry is a title line (capitalised, not a bullet/label/date) that introduces bullets.
+    const startsEntry =
+      i === 0 ||
+      (!BULLET_PREFIX.test(line) &&
+        !CONTINUATION_LABEL.test(line) &&
+        !isDateOnly(line) &&
+        ENTRY_TITLE_RE.test(line) &&
+        next !== undefined &&
+        BULLET_PREFIX.test(next));
+    if (startsEntry) out.push(line);
+    else out[out.length - 1] += `\n${line}`;
+  }
+  return out;
 }
 
 function parseDateRange(text: string): { startDate: string; endDate: string } {
@@ -110,7 +172,7 @@ function bullets(text: string): string[] {
     .filter((l) => l.length > 8);
 }
 
-export function parseResumeText(input: string): ParseResult {
+export function parseResumeText(input: string, links: ParsedLink[] = []): ParseResult {
   const rawText = normalize(input);
   const limitations: string[] = [];
   if (!rawText) {
@@ -128,8 +190,14 @@ export function parseResumeText(input: string): ParseResult {
   const joined = rawText;
   const email = joined.match(EMAIL_RE)?.[0] ?? "";
   const phone = joined.match(PHONE_RE)?.[0] ?? "";
-  const linkedin = firstUrl(joined, (u) => /linkedin\.com/i.test(u));
-  const github = firstUrl(joined, (u) => /github\.com/i.test(u));
+  const linkedin =
+    firstUrl(joined, (u) => /linkedin\.com/i.test(u)) ||
+    links.find((l) => /linkedin\.com/i.test(l.url))?.url ||
+    "";
+  const github =
+    firstUrl(joined, (u) => /github\.com/i.test(u)) ||
+    links.find((l) => /github\.com/i.test(l.url))?.url ||
+    "";
   const website = firstUrl(joined, (u) => !/linkedin\.com|github\.com/i.test(u));
 
   const sections: { id: string; heading: string; body: string }[] = [];
@@ -167,9 +235,9 @@ export function parseResumeText(input: string): ParseResult {
       continue;
     }
 
-    const blocks = splitBlocks(section.body);
+    const blocks = splitSectionBlocks(section.body, section.id);
     for (const block of blocks) {
-      const first = block.split("\n")[0] ?? block;
+      const first = stripBullet(block.split("\n")[0] ?? block);
       const { startDate, endDate } = parseDateRange(block);
       const desc = bullets(block).slice(1).join("\n") || block.split("\n").slice(1).join("\n");
       if (section.id === "education") {
@@ -230,6 +298,10 @@ export function parseResumeText(input: string): ParseResult {
   }
 
   const sectionOrder = unique(sections.map((s) => s.id));
+
+  for (const entity of entities) {
+    if (!entity.evidenceUrl) entity.evidenceUrl = matchEvidenceUrl(entity.title, links);
+  }
 
   return {
     rawText,
@@ -299,4 +371,19 @@ function baseEntity(type: DraftEntity["type"], title: string): DraftEntity {
 
 function unique(items: string[]) {
   return [...new Set(items.map((s) => s.trim()).filter(Boolean))];
+}
+
+function normalizeKey(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/** Match a parsed entity to a PDF link annotation whose anchor text is its title. */
+function matchEvidenceUrl(title: string, links: ParsedLink[]) {
+  const key = normalizeKey(title);
+  if (key.length < 6) return "";
+  const hit = links.find((l) => {
+    const anchor = normalizeKey(l.anchor);
+    return anchor.length >= 6 && (anchor.startsWith(key) || key.startsWith(anchor));
+  });
+  return hit?.url ?? "";
 }

@@ -30,7 +30,10 @@ export async function uploadResumeAction(formData: FormData): Promise<Extraction
   let pageCount: number | null = null;
 
   if (kind === "pdf") {
-    const result = await parsePdfResume(bytes);
+    // pdf.js transfers (detaches) the ArrayBuffer it is handed to its worker, so we
+    // must parse a *copy*. Parsing `bytes` directly empties it, and the original file
+    // saved below would end up 0 bytes (=> "Failed to load PDF document" in the UI).
+    const result = await parsePdfResume(bytes.slice());
     parsed = result.parsed;
     template = result.template;
     pageCount = result.pageCount;

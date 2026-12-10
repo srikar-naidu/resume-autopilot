@@ -29,6 +29,26 @@ describe("overlay render", () => {
     expect(reloaded.getPageCount()).toBe(1);
   });
 
+  it("draws a bold label followed by regular body text", async () => {
+    const original = await onePageWith("• Open source: 52 merged PRs to CoderCops and 3 merged PRs to Kestra");
+    const result = await overlayResumePdf(original, [
+      {
+        match: /^[•\-*]\s*open source:/i,
+        replace: () => [
+          { text: "• " },
+          { text: "Open source:", bold: true },
+          { text: " 52 merged PRs to CoderCops, 3 merged PRs to Kestra and 2 merged PRs to Learningequality" },
+        ],
+      },
+    ]);
+
+    expect(result.pageCount).toBe(1);
+    expect(result.rewritten).toEqual([
+      "• Open source: 52 merged PRs to CoderCops, 3 merged PRs to Kestra and 2 merged PRs to Learningequality",
+    ]);
+    expect(result.text).toContain("2 merged PRs to Learningequality");
+  });
+
   it("leaves unmatched lines untouched", async () => {
     const original = await onePageWith("• Top 10: HackIndia Spark-11 Hackathon");
     const result = await overlayResumePdf(original, [

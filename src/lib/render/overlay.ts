@@ -1,17 +1,28 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 import { extractText, getDocumentProxy } from "unpdf";
 
+/** A run of text drawn with a single weight. Segments of a line share one baseline. */
+export type LineSegment = { text: string; bold?: boolean };
+
 /** A single in-place line edit: match a rendered line, return its replacement. */
 export type LineRewrite = {
   match: RegExp;
-  /** Return the new line text, or null to leave the line untouched. */
-  replace: (line: string) => string | null;
+  /**
+   * Return the new line — a plain string, or styled segments (e.g. a bold label followed
+   * by regular body text) — or null to leave the line untouched.
+   */
+  replace: (line: string) => string | LineSegment[] | null;
 };
 
 type TextItem = { str: string; x: number; y: number; width: number; size: number };
 type PositionedLine = { text: string; x: number; y: number; width: number; size: number };
 
 const RIGHT_GUARD = 30;
+
+/** Flatten a replacement (string or segments) to its plain text. */
+function segmentText(value: string | LineSegment[]): string {
+  return typeof value === "string" ? value : value.map((s) => s.text).join("");
+}
 
 /**
  * Edit the user's original PDF *in place*. Everything — layout, fonts, sections —
@@ -32,6 +43,7 @@ export async function overlayResumePdf(
   const originalText = Array.isArray(rawText) ? rawText.join("\n") : rawText;
 
   const font = await doc.embedFont(StandardFonts.TimesRoman);
+  const boldFont = await doc.embedFont(StandardFonts.TimesRomanBold);
   const rewritten: string[] = [];
 
   for (let p = 1; p <= proxy.numPages; p++) {
@@ -52,9 +64,12 @@ export async function overlayResumePdf(
       const rule = rewrites.find((rw) => rw.match.test(line.text));
       if (!rule) continue;
       const next = rule.replace(line.text);
-      if (!next || next === line.text) continue;
+      if (!next) continue;
+      const segments: LineSegment[] = typeof next === "string" ? [{ text: next }] : next;
+      const nextText = segmentText(next);
+      if (!nextText || nextText === line.text) continue;
 
-      const size = fitSize(font, next, line.size, page.getWidth() - line.x - RIGHT_GUARD);
+      const size = fitSegments(font, boldFont, segments, line.size, page.getWidth() - line.x - RIGHT_GUARD);
       page.drawRectangle({
         x: line.x - 1.5,
         y: line.y - line.size * 0.28,
@@ -62,8 +77,13 @@ export async function overlayResumePdf(
         height: line.size * 1.15,
         color: rgb(1, 1, 1),
       });
-      page.drawText(next, { x: line.x, y: line.y, size, font, color: rgb(0, 0, 0) });
-      rewritten.push(next);
+      let cursor = line.x;
+      for (const seg of segments) {
+        const segFont = seg.bold ? boldFont : font;
+        page.drawText(seg.text, { x: cursor, y: line.y, size, font: segFont, color: rgb(0, 0, 0) });
+        cursor += segFont.widthOfTextAtSize(seg.text, size);
+      }
+      rewritten.push(nextText);
     }
   }
 
@@ -71,7 +91,9 @@ export async function overlayResumePdf(
     .split("\n")
     .map((line) => {
       const rule = rewrites.find((rw) => rw.match.test(line));
-      return (rule ? rule.replace(line) : null) || line;
+      if (!rule) return line;
+      const next = rule.replace(line);
+      return (next && segmentText(next)) || line;
     })
     .join("\n");
 
@@ -97,8 +119,10 @@ function groupLines(items: TextItem[]): PositionedLine[] {
 }
 
 /** Shrink the font only if the replacement would otherwise run off the page. */
-function fitSize(font: PDFFont, text: string, size: number, maxWidth: number) {
+function fitSegments(regular: PDFFont, bold: PDFFont, segments: LineSegment[], size: number, maxWidth: number) {
+  const width = (s: number) =>
+    segments.reduce((w, seg) => w + (seg.bold ? bold : regular).widthOfTextAtSize(seg.text, s), 0);
   let s = size;
-  while (s > 6 && font.widthOfTextAtSize(text, s) > maxWidth) s -= 0.25;
+  while (s > 6 && width(s) > maxWidth) s -= 0.25;
   return s;
 }

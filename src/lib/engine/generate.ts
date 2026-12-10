@@ -5,7 +5,7 @@ import { overlayResumePdf, type LineRewrite } from "@/lib/render/overlay";
 import { analyzeResume } from "@/lib/ats/score";
 import { readUserFile, saveUserFile } from "@/lib/storage";
 import { defaultTemplateProfile, templateProfileSchema, type TemplateProfilePayload } from "@/lib/template/schema";
-import { formatOpenSourceLine, topOrgContributions } from "@/lib/github/types";
+import { openSourceLineSegments, topOrgContributions } from "@/lib/github/types";
 import { VersionKind, type CareerProfile, type Prisma } from "@prisma/client";
 
 type Rendered = { bytes: Uint8Array; pageCount: number; text: string; limitations: string[] };
@@ -45,10 +45,10 @@ async function editOriginalInPlace(userId: string): Promise<Rendered | null> {
     where: { userId },
     select: { ownerType: true, orgLogin: true },
   });
-  const openSource = formatOpenSourceLine(topOrgContributions(prs, 3));
+  const openSource = openSourceLineSegments(topOrgContributions(prs, 3));
 
   const rewrites: LineRewrite[] = [
-    { match: /^[•\-*]\s*open source:/i, replace: () => (openSource ? `• ${openSource}` : null) },
+    { match: /^[•\-*]\s*open source:/i, replace: () => (openSource.length ? openSource : null) },
   ];
 
   try {

@@ -75,6 +75,19 @@ export function formatOpenSourceLine(orgs: { label: string; count: number }[]): 
   return `Open source: ${parts.length ? `${parts.join(", ")} and ${tail}` : tail}`;
 }
 
+/**
+ * The open-source line as styled segments for the resume overlay: a bold "Open source:"
+ * label (matching the other bold labels in ACHIEVEMENTS) followed by regular body text.
+ */
+export function openSourceLineSegments(
+  orgs: { label: string; count: number }[],
+): { text: string; bold?: boolean }[] {
+  const line = formatOpenSourceLine(orgs);
+  if (!line) return [];
+  const label = "Open source:";
+  return [{ text: "• " }, { text: label, bold: true }, { text: line.slice(label.length) }];
+}
+
 function prettyOrgLabel(login: string) {
   return login
     .replace(/[-_]+/g, " ")

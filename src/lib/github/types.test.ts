@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatOpenSourceLine, groupKeyForOwner, orgGroups, topOrgContributions } from "@/lib/github/types";
+import {
+  formatOpenSourceLine,
+  groupKeyForOwner,
+  openSourceLineSegments,
+  orgGroups,
+  topOrgContributions,
+} from "@/lib/github/types";
 
 describe("GitHub org grouping", () => {
   it("separates org, personal, and other-user owners", () => {
@@ -49,5 +55,17 @@ describe("open-source summary line", () => {
       ]),
     ).toBe("Open source: 52 merged PRs to CoderCops, 3 merged PRs to Kestra and 2 merged PRs to Learning Equality");
     expect(formatOpenSourceLine([])).toBe("");
+  });
+
+  it("styles the 'Open source' label as the only bold segment", () => {
+    const segments = openSourceLineSegments([
+      { label: "CoderCops", count: 52 },
+      { label: "Kestra", count: 3 },
+    ]);
+    expect(segments.map((s) => s.text).join("")).toBe(
+      "• Open source: 52 merged PRs to CoderCops and 3 merged PRs to Kestra",
+    );
+    expect(segments.filter((s) => s.bold).map((s) => s.text)).toEqual(["Open source:"]);
+    expect(openSourceLineSegments([])).toEqual([]);
   });
 });

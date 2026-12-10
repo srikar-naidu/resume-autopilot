@@ -26,7 +26,7 @@ export function SyncGithubButton({ periodDays = 365 }: { periodDays?: number | n
               }
               const s = result.summary;
               setSummary(
-                `GitHub sync completed: ${s.newMergedPrs} new merged PRs. ${s.organizationsTouched} organizations updated. ${s.newRepositories} new repositories. ${s.achievementsSuggested} achievements suggested.${s.usedMock ? " (simulated data)" : ""}${s.truncated ? " Results truncated by GitHub search limits." : ""}`,
+                `GitHub sync completed: ${s.newMergedPrs} new merged PRs across ${s.organizationsTouched} organizations.${s.usedMock ? " (simulated data)" : ""}${s.truncated ? " Results truncated by GitHub search limits." : ""}`,
               );
             } catch (err) {
               setError(err instanceof Error ? err.message : "Sync failed");

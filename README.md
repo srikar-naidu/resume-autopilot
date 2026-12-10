@@ -38,7 +38,7 @@ Product and engineering specs live in [`docs/`](./docs).
 - Stores every extracted field as something **you review and confirm** before it enters the record.
 - Tracks career entities (education, experience, projects, skills, achievements, certifications, courses, leadership, contributions) with source, verification status, and an include-on-resume toggle.
 - Syncs **real, evidence-backed GitHub activity** — merged pull requests, contribution counts, repository counts — and only ever surfaces metrics that are actually distinct (a contribution count is not a merged-PR count).
-- Routes narrative resume changes through an **approval inbox**; numeric GitHub stats update immediately, bullet text does not.
+- Routes narrative resume changes through an **approval inbox**; numeric GitHub stats update immediately, and the organization `Open source` line is derived automatically at generation time (GitHub never proposes a bullet per PR).
 - Ranks and fits content to a **strictly one-page** PDF using the stored template profile (geometry, typography, section order, colors, columns).
 - Scores the export with **internal, measurable ATS checks** and reports how to improve each one.
 

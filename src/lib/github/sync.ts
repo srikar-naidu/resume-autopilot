@@ -1,4 +1,4 @@
-import { ApprovalStatus, EntityType, SourceKind } from "@prisma/client";
+import { SourceKind } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { encryptSecret } from "@/lib/crypto";
 import { liveGithubClient } from "@/lib/github/client";
@@ -119,30 +119,13 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
     },
   });
 
-  let suggestions = 0;
-  const notable = snapshot.pullRequests.slice(0, 8);
-  for (const pr of notable) {
-    const sourceKey = `github:pr:${pr.htmlUrl}`;
-    const already = await prisma.inboxItem.findFirst({ where: { userId, sourceKey } });
-    if (already) continue;
-    const orgLabel = pr.groupKey.startsWith("org:") ? pr.orgLogin : pr.groupKey === "personal" ? "personal repository" : pr.orgLogin;
-    await prisma.inboxItem.create({
-      data: {
-        userId,
-        entityType: EntityType.CONTRIBUTION,
-        title: pr.title,
-        organization: orgLabel,
-        date: pr.mergedAt?.slice(0, 10) ?? "",
-        description: `Merged pull request in ${pr.repoFullName}.`,
-        evidenceUrl: pr.htmlUrl,
-        suggestedBullet: `Merged “${pr.title}” in ${pr.repoFullName}.`,
-        source: SourceKind.github,
-        sourceKey,
-        status: ApprovalStatus.pending,
-      },
-    });
-    suggestions += 1;
-  }
+  // The resume's "Open source" line is derived from organization counts at generation
+  // time, and there is no page space for a bullet per PR. So GitHub sync never proposes
+  // an approval item per merged PR — it only refreshes the numbers. Any per-PR
+  // suggestions left behind by earlier syncs are discarded here.
+  const cleared = await prisma.inboxItem.deleteMany({
+    where: { userId, source: SourceKind.github, sourceKey: { startsWith: "github:pr:" } },
+  });
 
   if (useMock) {
     await prisma.githubConnection.upsert({
@@ -170,7 +153,8 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
     newMergedPrs: newPrs,
     organizationsTouched: orgs.size,
     newRepositories: newRepos.size,
-    achievementsSuggested: suggestions,
+    achievementsSuggested: 0,
+    clearedSuggestions: cleared.count,
     usedMock: snapshot.usedMock,
     truncated: snapshot.truncated,
     mergedPullRequestCount: snapshot.mergedPullRequestCount,

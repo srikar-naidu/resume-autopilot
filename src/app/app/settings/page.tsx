@@ -12,13 +12,13 @@ export default async function SettingsPage() {
   const profile = await prisma.careerProfile.findUnique({ where: { userId: user.id } });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Settings</h1>
       <Card>
-        <CardTitle>Replace original resume</CardTitle>
+        <CardTitle>Replace original résumé</CardTitle>
         <p className="mt-1 text-sm text-muted">
-          Uploading again rebuilds the template profile. Confirm extraction before entities from the previous upload are
-          replaced.
+          Uploading again rebuilds your template profile. Confirm extraction before the previous upload&apos;s entities
+          are replaced.
         </p>
         <div className="mt-4">
           <UploadReview />
@@ -40,14 +40,14 @@ export default async function SettingsPage() {
       </Card>
       {profile ? (
         <Card>
-          <CardTitle>Fixed profile</CardTitle>
+          <CardTitle>Profile basics</CardTitle>
           <div className="mt-4">
             <ProfileForm profile={profile} />
           </div>
         </Card>
       ) : null}
       <Card>
-        <CardTitle>Data deletion</CardTitle>
+        <CardTitle>Delete everything</CardTitle>
         <p className="mt-2 text-sm text-muted">Removes files, GitHub tokens, and the career record for this account.</p>
         <div className="mt-4">
           <DeleteAccountButton />

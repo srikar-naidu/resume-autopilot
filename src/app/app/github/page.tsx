@@ -24,20 +24,21 @@ export default async function GithubPage() {
   const mock = process.env.AUTH_DEV_MODE === "true" && !account;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">GitHub integration</h1>
+          <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">GitHub, verified</h1>
           <p className="text-sm text-muted">
-            Merged pull requests, contribution calendar totals, commits, and repository counts are different metrics.
+            Merged pull requests, contribution totals, commits, and repositories are different metrics — we keep them
+            honest.
           </p>
         </div>
         <SyncGithubButton />
       </div>
       {mock ? (
-        <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm">
-          Development mode — GitHub data is simulated. Connect a GitHub OAuth app for live sync. There is no personal
-          access token field.
+        <div className="rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm">
+          Dev mode — GitHub data is simulated. Connect a GitHub OAuth app for live sync. There is no personal access
+          token field.
         </div>
       ) : null}
       {!mock ? (
@@ -47,27 +48,27 @@ export default async function GithubPage() {
           </Button>
         </form>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
-          <CardTitle>Contribution count</CardTitle>
-          <p className="mt-2 text-2xl font-semibold tabular-nums">{latest?.contributionCount ?? "Unavailable"}</p>
+          <CardTitle>Contributions</CardTitle>
+          <p className="mt-3 text-2xl font-semibold tabular-nums">{latest?.contributionCount ?? "Unavailable"}</p>
         </Card>
         <Card>
-          <CardTitle>Merged pull requests</CardTitle>
-          <p className="mt-2 text-2xl font-semibold tabular-nums">{latest?.mergedPullRequestCount ?? prs.length}</p>
+          <CardTitle>Merged PRs</CardTitle>
+          <p className="mt-3 text-2xl font-semibold tabular-nums">{latest?.mergedPullRequestCount ?? prs.length}</p>
         </Card>
         <Card>
-          <CardTitle>Commit count</CardTitle>
-          <p className="mt-2 text-2xl font-semibold tabular-nums">{latest?.commitCount ?? "Omitted"}</p>
+          <CardTitle>Commits</CardTitle>
+          <p className="mt-3 text-2xl font-semibold tabular-nums">{latest?.commitCount ?? "Omitted"}</p>
         </Card>
         <Card>
-          <CardTitle>Repositories</CardTitle>
-          <p className="mt-2 text-2xl font-semibold tabular-nums">{latest?.repositoryCount ?? 0}</p>
+          <CardTitle>Repos</CardTitle>
+          <p className="mt-3 text-2xl font-semibold tabular-nums">{latest?.repositoryCount ?? 0}</p>
         </Card>
       </div>
       <Card>
-        <CardTitle>Merged PRs by organization</CardTitle>
-        <ul className="mt-3 space-y-2 text-sm">
+        <CardTitle>Merged PRs by org</CardTitle>
+        <ul className="mt-4 space-y-2.5 text-sm">
           {groups.map((g) => (
             <li key={g.key} className="flex justify-between">
               <span>{g.label}</span>
@@ -78,8 +79,8 @@ export default async function GithubPage() {
         </ul>
       </Card>
       <Card>
-        <CardTitle>Pull requests</CardTitle>
-        <ul className="mt-3 space-y-2 text-sm">
+        <CardTitle>Every merged PR</CardTitle>
+        <ul className="mt-4 space-y-2.5 text-sm">
           {prs.map((pr) => (
             <li key={pr.id}>
               <a className="text-accent" href={pr.htmlUrl} target="_blank" rel="noreferrer">
@@ -99,8 +100,8 @@ export default async function GithubPage() {
         ) : null}
       </Card>
       <Card>
-        <CardTitle>Sync history</CardTitle>
-        <ul className="mt-3 space-y-2 text-sm">
+        <CardTitle>Sync log</CardTitle>
+        <ul className="mt-4 space-y-2.5 text-sm">
           {runs.map((run) => (
             <li key={run.id} className="flex gap-2">
               <Badge tone={run.status === "succeeded" ? "success" : "warning"}>{run.status}</Badge>

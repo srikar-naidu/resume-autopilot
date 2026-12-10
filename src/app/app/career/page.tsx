@@ -16,20 +16,20 @@ export default async function CareerPage() {
   ]);
 
   return (
-    <div className="space-y-6">
-      <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">My career record</h1>
+    <div className="space-y-8">
+      <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Career record</h1>
       <Card>
-        <CardTitle>Fixed information</CardTitle>
+        <CardTitle>The fixed facts</CardTitle>
         <p className="mt-1 text-sm text-muted">These fields never change unless you edit them here.</p>
-        {profile ? <div className="mt-4"><ProfileForm profile={profile} /></div> : <p className="mt-3 text-sm text-muted">Upload a resume first.</p>}
+        {profile ? <div className="mt-4"><ProfileForm profile={profile} /></div> : <p className="mt-3 text-sm text-muted">Upload a résumé first.</p>}
       </Card>
       <Card>
-        <CardTitle>Add manually</CardTitle>
+        <CardTitle>Add by hand</CardTitle>
         <div className="mt-4">
           <ManualEntityForm />
         </div>
       </Card>
-      <div className="space-y-3">
+      <div className="space-y-5">
         {entities.length ? (
           entities.map((entity) => (
             <Card key={entity.id}>
@@ -61,7 +61,7 @@ export default async function CareerPage() {
           <EmptyState
             icon={Layers}
             title="No career entries yet"
-            description="Upload a resume or add an achievement manually above. Every entry stays under your control."
+            description="Upload a résumé or add a win by hand above. Every entry stays under your control."
           />
         )}
       </div>

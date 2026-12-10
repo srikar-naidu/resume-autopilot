@@ -37,8 +37,8 @@ export function NavLinks({
       aria-label="Primary"
       className={cn(
         desktop
-          ? "hidden items-center gap-1 rounded-full border border-border bg-surface/50 p-1.5 backdrop-blur-xl xl:flex"
-          : "flex items-center gap-1.5 overflow-x-auto px-4 pb-3 pt-1 [scrollbar-width:none] xl:hidden",
+          ? "hidden items-center gap-1.5 rounded-full border border-border bg-surface/50 p-2 backdrop-blur-xl xl:flex"
+          : "flex items-center gap-2 overflow-x-auto px-4 pb-3 pt-1 [scrollbar-width:none] xl:hidden",
       )}
     >
       {NAV.map(({ href, label, icon: Icon }) => {
@@ -48,7 +48,7 @@ export function NavLinks({
             key={href}
             href={href}
             className={cn(
-              "group relative flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all duration-200",
+              "group relative flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200",
               active
                 ? "bg-accent text-accent-ink shadow-[0_10px_28px_-12px_var(--accent)]"
                 : "text-muted hover:bg-surface-2 hover:text-text",

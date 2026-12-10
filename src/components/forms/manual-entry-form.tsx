@@ -69,7 +69,7 @@ export function ManualEntryForm() {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>
-          {pending ? "Adding…" : "Add to resume"}
+          {pending ? "Adding…" : "Add to résumé"}
         </Button>
         <p className="text-xs text-muted">
           Appended onto the matching section&rsquo;s line — your original layout stays exactly the same.

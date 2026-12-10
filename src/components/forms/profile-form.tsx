@@ -41,7 +41,7 @@ export function ProfileForm({ profile }: { profile: CareerProfile }) {
       ))}
       <div className="sm:col-span-2">
         <Button type="submit" disabled={pending}>
-          Save fixed profile
+          Save profile
         </Button>
       </div>
     </form>

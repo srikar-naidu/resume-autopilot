@@ -67,7 +67,7 @@ export function SyncAndUpdateButton() {
           })
         }
       >
-        {pending ? "Working…" : "Sync and Update Resume"}
+        {pending ? "Working…" : "Sync & refresh résumé"}
       </Button>
       {message ? <p className="text-sm text-success">{message}</p> : null}
       {error ? <p className="text-sm text-danger">{error}</p> : null}
@@ -95,7 +95,7 @@ export function GenerateButton() {
           })
         }
       >
-        {pending ? "Generating…" : "Generate one-page resume"}
+        {pending ? "Generating…" : "Generate one-pager"}
       </Button>
       {message ? <p className="text-sm text-success">{message}</p> : null}
       {error ? <p className="text-sm text-danger">{error}</p> : null}

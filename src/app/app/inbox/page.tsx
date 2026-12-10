@@ -14,12 +14,12 @@ export default async function InboxPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Achievement inbox</h1>
+    <div className="space-y-8">
+      <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Achievements inbox</h1>
       <Card>
-        <CardTitle>Natural language</CardTitle>
+        <CardTitle>Say it naturally</CardTitle>
         <p className="mt-1 text-sm text-muted">
-          Skills mentioned in a project are suggested separately. They are not auto-claimed as mastery.
+          Skills mentioned in a project are suggested separately. They are never auto-claimed as mastery.
         </p>
         <div className="mt-4">
           <InboxComposer />

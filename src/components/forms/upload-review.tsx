@@ -43,9 +43,9 @@ export function UploadReview() {
 
   return (
     <div className="space-y-4">
-      <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface px-4 py-10 text-center">
+      <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-5 py-12 text-center">
         <p className="text-sm font-medium">Drop PDF or DOCX, or click to browse</p>
-        <p className="mt-1 text-xs text-muted">Maximum 8 MB. The file is stored privately for your account.</p>
+        <p className="mt-1.5 text-xs text-muted">Maximum 8 MB. The file is stored privately for your account.</p>
         <input
           type="file"
           accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -62,7 +62,7 @@ export function UploadReview() {
       {state && profile ? (
         <div className="space-y-4">
           {state.limitations.length ? (
-            <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm">
+            <div className="rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm">
               Template reconstruction notes: {state.limitations.join(", ")}. This is not a silent switch to a generic
               design.
             </div>
@@ -80,9 +80,9 @@ export function UploadReview() {
             ))}
           </div>
           <div className="space-y-3">
-            <p className="text-sm font-semibold">Extracted entities</p>
+            <p className="text-sm font-semibold">Extracted entries</p>
             {entities.map((entity, index) => (
-              <div key={`${entity.type}-${index}`} className="rounded-lg border border-border p-3">
+              <div key={`${entity.type}-${index}`} className="rounded-2xl border border-border p-4">
                 <div className="mb-2 flex items-center gap-2">
                   <Badge>{entity.type}</Badge>
                 </div>
@@ -107,7 +107,7 @@ export function UploadReview() {
             ))}
           </div>
           <Button type="button" onClick={confirm} disabled={pending}>
-            Confirm career record
+            Lock in my record
           </Button>
         </div>
       ) : null}

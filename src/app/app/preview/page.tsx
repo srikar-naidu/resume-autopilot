@@ -15,39 +15,39 @@ export default async function PreviewPage() {
   const originalAvailable = original ? (await userFileSize(original.storagePath, user.id)) > 0 : false;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Resume preview</h1>
-          <p className="text-sm text-muted">This is the generated PDF, not a separate HTML mock.</p>
+          <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Preview, pixel-true</h1>
+          <p className="text-sm text-muted">The real generated PDF — not an HTML mock-up.</p>
         </div>
         <GenerateButton />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Card>
-          <CardTitle>Original upload</CardTitle>
+          <CardTitle>Your original</CardTitle>
           {original && originalAvailable ? (
-            <iframe title="Original resume" className="mt-3 h-[720px] w-full rounded-md border border-border bg-white" src={`/api/resume/file/${original.id}`} />
+            <iframe title="Original resume" className="mt-4 h-[720px] w-full rounded-2xl border border-border bg-white" src={`/api/resume/file/${original.id}`} />
           ) : (
             <EmptyState
-              className="mt-3"
+              className="mt-4"
               icon={FileText}
               title={original ? "Original file is empty" : "No original file"}
               description={
                 original
-                  ? "The stored copy of your upload is empty, so it can't be previewed. Re-upload your resume from Settings → Replace original resume."
-                  : "Upload a resume to keep its original layout available for reference."
+                  ? "The stored copy of your upload is empty, so it can't be previewed. Re-upload your résumé from Settings → Replace original résumé."
+                  : "Upload a résumé to keep its original layout available for reference."
               }
             />
           )}
         </Card>
         <Card>
-          <CardTitle>Current generated {latest ? `v${latest.number}` : ""}</CardTitle>
+          <CardTitle>Latest generated {latest ? `v${latest.number}` : ""}</CardTitle>
           {latest ? (
-            <iframe title="Generated resume" className="mt-3 h-[720px] w-full rounded-md border border-border bg-white" src={`/api/resume/file/${latest.id}`} />
+            <iframe title="Generated resume" className="mt-4 h-[720px] w-full rounded-2xl border border-border bg-white" src={`/api/resume/file/${latest.id}`} />
           ) : (
             <EmptyState
-              className="mt-3"
+              className="mt-4"
               icon={FileText}
               title="Not generated yet"
               description="Generate a version to preview the exact PDF that will be downloaded."

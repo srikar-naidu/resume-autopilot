@@ -17,11 +17,11 @@ export default async function EditorPage() {
   const template = templateRow ? templateProfileSchema.safeParse(templateRow.payload) : null;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Resume editor</h1>
-          <p className="text-sm text-muted">Choose what is included. Layout comes from your stored template profile.</p>
+          <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Résumé editor</h1>
+          <p className="text-sm text-muted">Pick what makes the page. Layout follows your stored template profile.</p>
         </div>
         <GenerateButton />
       </div>
@@ -41,14 +41,14 @@ export default async function EditorPage() {
       <Card>
         <CardTitle>Add by hand</CardTitle>
         <p className="mt-1 text-sm text-muted">
-          Type anything you learned or did — it is appended onto the matching section of your resume
-          (for example, a skill joins your Skills line) without changing your layout.
+          Say anything you learned or did — it is appended onto the matching section of your résumé
+          (a skill joins your Skills line, for example) without touching your layout.
         </p>
         <div className="mt-4">
           <ManualEntryForm />
         </div>
       </Card>
-      <div className="space-y-2">
+      <div className="space-y-4">
         {entities.map((entity) => (
           <Card key={entity.id} className="flex items-center justify-between gap-3">
             <div>
@@ -64,8 +64,8 @@ export default async function EditorPage() {
         {!entities.length ? (
           <EmptyState
             icon={PenLine}
-            title="Nothing approved to include"
-            description="Approve entries in your career record or inbox, then choose which ones belong on the page."
+            title="Nothing approved yet"
+            description="Approve entries in your career record or inbox, then choose which ones make the page."
           />
         ) : null}
       </div>

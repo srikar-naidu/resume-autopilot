@@ -27,7 +27,7 @@ export function InboxComposer() {
         });
       }}
     >
-      <Label htmlFor="nl">Describe an achievement</Label>
+      <Label htmlFor="nl">Describe the win</Label>
       <Textarea
         id="nl"
         value={text}
@@ -35,7 +35,7 @@ export function InboxComposer() {
         placeholder="I won first place at a college hackathon. We built a healthcare platform using Next.js and Supabase."
       />
       <Button type="submit" disabled={pending || !text.trim()}>
-        Extract suggestion
+        Get suggestion
       </Button>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
     </form>

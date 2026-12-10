@@ -14,18 +14,18 @@ export default function LoginPage() {
         aria-hidden
       />
 
-      <div className="glass-strong animate-scale-in relative w-full max-w-md rounded-3xl p-8 shadow-[var(--shadow-soft)]">
-        <span className="grid h-10 w-10 place-items-center rounded-2xl border border-accent/25 bg-accent/12 text-accent">
+      <div className="glass-strong animate-scale-in relative w-full max-w-md rounded-4xl p-9 shadow-[var(--shadow-soft)]">
+        <span className="grid h-11 w-11 place-items-center rounded-2xl border border-accent/25 bg-accent/12 text-accent">
           <Sparkles className="h-4 w-4" />
         </span>
-        <h1 className="mt-6 font-display text-3xl font-medium leading-tight">Sign in to Resume Autopilot</h1>
-        <p className="mt-2 text-sm text-muted">career record → one page</p>
+        <h1 className="mt-6 font-display text-3xl font-medium leading-tight">Welcome back, pilot</h1>
+        <p className="mt-2.5 text-sm text-muted">Your résumé, on autopilot</p>
 
         <p className="mt-6 text-sm leading-relaxed text-muted">
           GitHub OAuth is the production path. Personal access tokens are never collected in this form.
         </p>
 
-        <div className="mt-6 flex flex-col gap-3">
+        <div className="mt-7 flex flex-col gap-3.5">
           <form action={signInGithub}>
             <Button className="w-full" size="lg" type="submit" disabled={!githubReady}>
               <Github className="h-4 w-4" />
@@ -41,7 +41,7 @@ export default function LoginPage() {
           {dev ? (
             <form action={signInDev}>
               <Button className="w-full" size="lg" variant="secondary" type="submit">
-                Continue in development mode
+                Enter dev mode
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </form>
@@ -49,10 +49,10 @@ export default function LoginPage() {
         </div>
 
         {dev ? (
-          <div className="mt-6 flex items-start gap-2 rounded-xl border border-warning/20 bg-warning/10 p-3">
+          <div className="mt-7 flex items-start gap-2.5 rounded-2xl border border-warning/20 bg-warning/10 p-3.5">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
             <p className="text-[11px] leading-relaxed text-warning">
-              Development mode — GitHub data may be simulated and clearly labelled as such.
+              Dev mode — GitHub data may be simulated and is clearly labelled as such.
             </p>
           </div>
         ) : null}

@@ -7,9 +7,9 @@ const display = Playfair_Display({ subsets: ["latin"], variable: "--font-playfai
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Resume Autopilot — career record, not a template mill",
+  title: "Resume Autopilot — upload once, stay razor-sharp",
   description:
-    "Maintain a structured career record, sync evidence from GitHub, and generate a strictly one-page resume in your original template.",
+    "Turn your résumé into a living career record, sync proof from GitHub, and ship a strictly one-page PDF in your original template.",
 };
 
 export const viewport: Viewport = {

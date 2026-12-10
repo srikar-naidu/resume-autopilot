@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { overlayResumePdf } from "@/lib/render/overlay";
+
+/** Base font names embedded in a PDF, so tests can assert *weight*, not just text. */
+async function baseFonts(bytes: Uint8Array): Promise<string[]> {
+  const doc = await PDFDocument.load(bytes);
+  return doc.context
+    .enumerateIndirectObjects()
+    .map(([, obj]) => (obj as { get?: (k: PDFName) => unknown }).get?.(PDFName.of("BaseFont")))
+    .filter((v): v is PDFName => Boolean(v))
+    .map((v) => String(v));
+}
 
 async function onePageWith(line: string) {
   const doc = await PDFDocument.create();
@@ -58,6 +68,9 @@ describe("overlay render", () => {
       "• Open source: 52 merged PRs to CoderCops, 3 merged PRs to Kestra and 2 merged PRs to Learningequality",
     ]);
     expect(result.text).toContain("2 merged PRs to Learningequality");
+
+    // The label must be drawn with an actual bold face, not just plain text.
+    expect(await baseFonts(result.bytes)).toContain("/Times-Bold");
   });
 
   it("leaves unmatched lines untouched", async () => {

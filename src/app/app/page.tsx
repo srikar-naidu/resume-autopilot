@@ -51,7 +51,7 @@ function Stat({
           <Icon className="h-4 w-4" />
         </span>
       </div>
-      <p className="mt-3 text-2xl font-semibold tracking-tight">{value}</p>
+      <p className="mt-3 font-display text-2xl font-medium">{value}</p>
       {footer ? <div className="mt-1 text-xs text-muted">{footer}</div> : null}
     </Card>
   );
@@ -81,7 +81,7 @@ export default async function DashboardPage() {
           <Badge tone="accent" dot>
             Step 1 of 3
           </Badge>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight">Upload your resume</h1>
+          <h1 className="mt-4 font-display text-3xl font-medium">Upload your resume</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">
             PDF or DOCX. You will review every extracted field before it becomes part of your career record — nothing is
             committed blindly.
@@ -101,7 +101,7 @@ export default async function DashboardPage() {
       <div className="animate-fade-up flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Dashboard</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+          <h1 className="mt-1 font-display text-3xl font-medium">
             {profile?.fullName ? profile.fullName : "Career record ready"}
           </h1>
           <p className="mt-1 text-sm text-muted">
@@ -127,7 +127,7 @@ export default async function DashboardPage() {
             <span className="text-[11px] font-medium uppercase tracking-[0.09em] text-muted">ATS quality</span>
             <ScoreRing score={latest?.atsScore ?? 0} />
           </div>
-          <p className="mt-3 text-2xl font-semibold tracking-tight">{latest ? `${latest.atsScore}/100` : "—"}</p>
+          <p className="mt-3 font-display text-2xl font-medium">{latest ? `${latest.atsScore}/100` : "—"}</p>
           <div className="mt-1 inline-flex items-center gap-1 text-xs text-accent">
             View checks
             <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />

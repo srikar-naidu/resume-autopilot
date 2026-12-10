@@ -14,16 +14,12 @@ export default function LoginPage() {
         aria-hidden
       />
 
-      <div className="glass-strong animate-scale-in relative w-full max-w-md rounded-3xl p-7 shadow-[var(--shadow-soft)]">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl border border-accent/25 bg-accent/12 text-accent">
-            <Sparkles className="h-4 w-4" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold tracking-tight">Sign in to Resume Autopilot</p>
-            <p className="text-[11px] text-muted">career record → one page</p>
-          </div>
-        </div>
+      <div className="glass-strong animate-scale-in relative w-full max-w-md rounded-3xl p-8 shadow-[var(--shadow-soft)]">
+        <span className="grid h-10 w-10 place-items-center rounded-2xl border border-accent/25 bg-accent/12 text-accent">
+          <Sparkles className="h-4 w-4" />
+        </span>
+        <h1 className="mt-6 font-display text-3xl font-medium leading-tight">Sign in to Resume Autopilot</h1>
+        <p className="mt-2 text-sm text-muted">career record → one page</p>
 
         <p className="mt-6 text-sm leading-relaxed text-muted">
           GitHub OAuth is the production path. Personal access tokens are never collected in this form.

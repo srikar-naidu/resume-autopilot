@@ -175,6 +175,12 @@ body {
   border-color: var(--border);
 }
 
+/* Page titles adopt the editorial display face so every route shares one voice. */
+h1 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
 ::selection {
   background: color-mix(in srgb, var(--accent) 32%, transparent);
   color: var(--text);

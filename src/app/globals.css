@@ -2,55 +2,56 @@
 
 /* ============================================================
    Resume Autopilot — design system
-   Dark-first, emerald accent, glass surfaces, restrained motion.
-   Every colour token below is also exposed as a Tailwind colour
-   (see @theme inline) so pages can keep using bg-surface / text-muted.
+   Dark-first, charcoal + off-white with a lilac accent, glass
+   surfaces, restrained motion. Every colour token below is also
+   exposed as a Tailwind colour (see @theme inline) so pages can
+   keep using bg-surface / text-muted.
    ============================================================ */
 
 :root,
 .dark {
-  --bg: #06080b;
-  --bg-deep: #04060a;
-  --surface: #0d1319;
-  --surface-2: #131b24;
-  --border: #1c242e;
-  --border-strong: #2b3644;
-  --text: #e9eef5;
-  --text-muted: #8a97a6;
+  --bg: #121111;
+  --bg-deep: #0c0b0b;
+  --surface: #1b1818;
+  --surface-2: #242020;
+  --border: #2c2828;
+  --border-strong: #3b3535;
+  --text: #f9f9f9;
+  --text-muted: #a6a0a0;
 
-  --accent: #10b981;
-  --accent-hover: #34d399;
-  --accent-ink: #04150e;
+  --accent: #d485fc;
+  --accent-hover: #e2a6ff;
+  --accent-ink: #1b0f24;
 
-  --success: #34d399;
-  --warning: #fbbf24;
-  --danger: #f87171;
-  --info: #7dd3fc;
+  --success: #6fdc9f;
+  --warning: #f6c667;
+  --danger: #ff8a8a;
+  --info: #c9a6ff;
 
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -20px rgba(0, 0, 0, 0.85);
-  --shadow-accent: 0 12px 40px -14px color-mix(in srgb, var(--accent) 55%, transparent);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.45), 0 20px 44px -22px rgba(0, 0, 0, 0.9);
+  --shadow-accent: 0 14px 44px -16px color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 .light {
-  --bg: #f6f8f7;
+  --bg: #f9f9f9;
   --bg-deep: #ffffff;
   --surface: #ffffff;
-  --surface-2: #eef2f0;
-  --border: #e2e7e4;
-  --border-strong: #cbd4cf;
-  --text: #0d1512;
-  --text-muted: #5d6a64;
+  --surface-2: #f1eef2;
+  --border: #e6e2e6;
+  --border-strong: #d3ccd4;
+  --text: #121111;
+  --text-muted: #6b666b;
 
-  --accent: #059669;
-  --accent-hover: #047857;
-  --accent-ink: #f2fdf8;
+  --accent: #a63ad6;
+  --accent-hover: #9131c0;
+  --accent-ink: #fbf5ff;
 
-  --success: #059669;
+  --success: #1f9d63;
   --warning: #b45309;
   --danger: #dc2626;
-  --info: #0369a1;
+  --info: #7c3aed;
 
-  --shadow-soft: 0 1px 2px rgba(16, 24, 20, 0.06), 0 18px 40px -24px rgba(16, 24, 20, 0.25);
+  --shadow-soft: 0 1px 2px rgba(18, 17, 17, 0.06), 0 18px 40px -24px rgba(18, 17, 17, 0.25);
   --shadow-accent: 0 14px 36px -18px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
@@ -150,8 +151,8 @@ body {
   font-family: var(--font-sans);
   background-color: var(--bg);
   background-image:
-    radial-gradient(58rem 40rem at 10% -12%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 62%),
-    radial-gradient(52rem 38rem at 112% 6%, color-mix(in srgb, var(--info) 10%, transparent), transparent 58%);
+    radial-gradient(58rem 40rem at 10% -12%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 62%),
+    radial-gradient(52rem 38rem at 112% 6%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 58%);
   background-attachment: fixed;
   background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
@@ -209,7 +210,7 @@ body {
 }
 
 .grad-text {
-  background: linear-gradient(100deg, var(--text) 15%, var(--accent) 60%, var(--info) 100%);
+  background: linear-gradient(100deg, var(--text) 8%, var(--accent) 78%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

@@ -2,11 +2,12 @@ import { prisma } from "@/lib/db";
 import { rankEntities, planOnePageFit, type RankedEntity } from "@/lib/engine/rank";
 import { renderResumePdf, validatePdf } from "@/lib/render/pdf";
 import { overlayResumePdf, type LineRewrite } from "@/lib/render/overlay";
+import { buildManualAppends } from "@/lib/render/manual";
 import { analyzeResume } from "@/lib/ats/score";
 import { readUserFile, saveUserFile } from "@/lib/storage";
 import { defaultTemplateProfile, templateProfileSchema, type TemplateProfilePayload } from "@/lib/template/schema";
 import { openSourceLineSegments, topOrgContributions } from "@/lib/github/types";
-import { VersionKind, type CareerProfile, type Prisma } from "@prisma/client";
+import { ApprovalStatus, SourceKind, VersionKind, type CareerProfile, type Prisma } from "@prisma/client";
 
 type Rendered = { bytes: Uint8Array; pageCount: number; text: string; limitations: string[] };
 
@@ -21,12 +22,15 @@ async function renderResume(
   template: TemplateProfilePayload,
   entities: RankedEntity[],
 ): Promise<Rendered> {
-  const edited = await editOriginalInPlace(userId);
+  const edited = await editOriginalInPlace(userId, template);
   if (edited) return edited;
   return renderResumePdf({ profile, template, entities });
 }
 
-async function editOriginalInPlace(userId: string): Promise<Rendered | null> {
+async function editOriginalInPlace(
+  userId: string,
+  template: TemplateProfilePayload,
+): Promise<Rendered | null> {
   const original = await prisma.resumeDocument.findFirst({
     where: { userId, kind: "original" },
     orderBy: { createdAt: "desc" },
@@ -47,12 +51,23 @@ async function editOriginalInPlace(userId: string): Promise<Rendered | null> {
   });
   const openSource = openSourceLineSegments(topOrgContributions(prs, 3));
 
+  const manual = await prisma.careerEntity.findMany({
+    where: {
+      userId,
+      source: SourceKind.manual,
+      approvalStatus: ApprovalStatus.approved,
+      includeInResume: true,
+    },
+    select: { type: true, title: true },
+  });
+  const appends = buildManualAppends(template, manual);
+
   const rewrites: LineRewrite[] = [
     { match: /^[•\-*]\s*open source:/i, replace: () => (openSource.length ? openSource : null) },
   ];
 
   try {
-    const { bytes, pageCount, text } = await overlayResumePdf(originalBytes, rewrites);
+    const { bytes, pageCount, text } = await overlayResumePdf(originalBytes, rewrites, appends);
     if (pageCount !== 1) return null;
     return { bytes, pageCount, text, limitations: ["ORIGINAL_RESUME_EDITED"] };
   } catch {

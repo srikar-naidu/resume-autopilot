@@ -14,6 +14,18 @@ export type LineRewrite = {
   replace: (line: string) => string | LineSegment[] | null;
 };
 
+/**
+ * Append text onto an existing section without inserting a new line. The overlay finds the
+ * section by its heading, then appends `segments` to the content line directly beneath it. If
+ * the heading is not found the rule is skipped — the original layout is never disturbed.
+ */
+export type SectionAppend = {
+  /** Matches the section heading line (built anchored, e.g. `^\s*Skills\s*$`). */
+  heading: RegExp;
+  /** Text drawn right after the section heading's content line, on the same baseline. */
+  segments: LineSegment[];
+};
+
 type TextItem = { str: string; x: number; y: number; width: number; size: number };
 type PositionedLine = { text: string; x: number; y: number; width: number; size: number };
 
@@ -35,6 +47,7 @@ function segmentText(value: string | LineSegment[]): string {
 export async function overlayResumePdf(
   originalBytes: Uint8Array,
   rewrites: LineRewrite[],
+  appends: SectionAppend[] = [],
 ): Promise<{ bytes: Uint8Array; pageCount: number; text: string; rewritten: string[] }> {
   const doc = await PDFDocument.load(originalBytes);
   // pdf.js transfers (detaches) the buffer it is given, so hand it a copy.
@@ -60,13 +73,26 @@ export async function overlayResumePdf(
       }));
 
     const page = doc.getPage(p - 1);
-    for (const line of groupLines(items)) {
+    const lines = groupLines(items);
+    const appendTargets = resolveAppendTargets(lines.map((l) => l.text), appends);
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
       const rule = rewrites.find((rw) => rw.match.test(line.text));
-      if (!rule) continue;
-      const next = rule.replace(line.text);
-      if (!next) continue;
-      const segments: LineSegment[] = typeof next === "string" ? [{ text: next }] : next;
-      const nextText = segmentText(next);
+      const extra = (appendTargets.get(i) ?? []).flatMap((ai) => appends[ai].segments);
+
+      const segments: LineSegment[] = [];
+      if (rule) {
+        const next = rule.replace(line.text);
+        if (next) segments.push(...(typeof next === "string" ? [{ text: next }] : next));
+      }
+      if (!segments.length) {
+        if (!extra.length) continue;
+        segments.push({ text: line.text });
+      }
+      segments.push(...extra);
+
+      const nextText = segmentText(segments);
       if (!nextText || nextText === line.text) continue;
 
       const size = fitSegments(font, boldFont, segments, line.size, page.getWidth() - line.x - RIGHT_GUARD);
@@ -87,13 +113,15 @@ export async function overlayResumePdf(
     }
   }
 
-  const text = originalText
-    .split("\n")
-    .map((line) => {
+  const textLines = originalText.split("\n");
+  const appendText = resolveAppendTargets(textLines, appends);
+  const text = textLines
+    .map((line, i) => {
       const rule = rewrites.find((rw) => rw.match.test(line));
-      if (!rule) return line;
-      const next = rule.replace(line);
-      return (next && segmentText(next)) || line;
+      const next = rule?.replace(line) ?? null;
+      const out = (next && segmentText(next)) || line;
+      const extra = (appendText.get(i) ?? []).map((ai) => segmentText(appends[ai].segments)).join("");
+      return extra ? out + extra : out;
     })
     .join("\n");
 
@@ -125,4 +153,23 @@ function fitSegments(regular: PDFFont, bold: PDFFont, segments: LineSegment[], s
   let s = size;
   while (s > 6 && width(s) > maxWidth) s -= 0.25;
   return s;
+}
+
+/**
+ * For each append rule, find the content line directly beneath its section heading. Locating
+ * the *first* line after the heading needs no knowledge of where the section ends, so other
+ * sections' headings are never mistaken for content. A heading with no line below it yields
+ * no target, so the rule is quietly skipped.
+ */
+function resolveAppendTargets(texts: string[], appends: SectionAppend[]): Map<number, number[]> {
+  const targets = new Map<number, number[]>();
+  if (!appends.length) return targets;
+  for (let i = 0; i < texts.length - 1; i++) {
+    const ruleIndex = appends.findIndex((a) => a.heading.test(texts[i]));
+    if (ruleIndex < 0) continue;
+    const arr = targets.get(i + 1) ?? [];
+    arr.push(ruleIndex);
+    targets.set(i + 1, arr);
+  }
+  return targets;
 }

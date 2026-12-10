@@ -75,4 +75,5 @@ export async function createManualEntityAction(input: {
     },
   });
   revalidatePath("/app");
+  revalidatePath("/app/editor");
 }

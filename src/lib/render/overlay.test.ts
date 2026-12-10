@@ -11,6 +11,17 @@ async function onePageWith(line: string) {
   return doc.save();
 }
 
+async function pageWithSections() {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([612, 792]);
+  const font = await doc.embedFont(StandardFonts.TimesRoman);
+  page.drawText("SKILLS", { x: 48, y: 720, size: 11, font });
+  page.drawText("Python · TypeScript", { x: 48, y: 704, size: 10, font });
+  page.drawText("ACHIEVEMENTS", { x: 48, y: 680, size: 11, font });
+  page.drawText("• 1st Place: NOVATHON", { x: 48, y: 664, size: 10, font });
+  return doc.save();
+}
+
 describe("overlay render", () => {
   it("replaces a matched line while keeping the document one page", async () => {
     const original = await onePageWith("• Open source: 52 merged PRs to CoderCops and 3 merged PRs to Kestra");
@@ -56,5 +67,31 @@ describe("overlay render", () => {
     ]);
     expect(result.rewritten).toEqual([]);
     expect(result.text).toContain("HackIndia Spark-11 Hackathon");
+  });
+});
+
+describe("overlay section append", () => {
+  it("appends hand-typed text onto the content line beneath the heading", async () => {
+    const original = await pageWithSections();
+    const result = await overlayResumePdf(original, [], [
+      { heading: /^\s*skills\s*$/i, segments: [{ text: " · Rust" }] },
+    ]);
+
+    expect(result.pageCount).toBe(1);
+    expect(result.rewritten).toEqual(["Python · TypeScript · Rust"]);
+    expect(result.text).toContain("Python · TypeScript · Rust");
+    // A different section is never disturbed.
+    expect(result.text).toContain("• 1st Place: NOVATHON");
+    expect(result.text).not.toContain("ACHIEVEMENTS · Rust");
+  });
+
+  it("skips an append whose section heading is absent", async () => {
+    const original = await onePageWith("• Top 10: HackIndia Spark-11 Hackathon");
+    const result = await overlayResumePdf(original, [], [
+      { heading: /^\s*skills\s*$/i, segments: [{ text: " · Rust" }] },
+    ]);
+
+    expect(result.rewritten).toEqual([]);
+    expect(result.text).not.toContain("Rust");
   });
 });

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EntityToggle } from "@/components/forms/entity-toggle";
+import { ManualEntryForm } from "@/components/forms/manual-entry-form";
 import { GenerateButton } from "@/components/forms/sync-button";
 import { templateProfileSchema } from "@/lib/template/schema";
 
@@ -37,12 +38,25 @@ export default async function EditorPage() {
           ) : null}
         </Card>
       ) : null}
+      <Card>
+        <CardTitle>Add by hand</CardTitle>
+        <p className="mt-1 text-sm text-muted">
+          Type anything you learned or did — it is appended onto the matching section of your resume
+          (for example, a skill joins your Skills line) without changing your layout.
+        </p>
+        <div className="mt-4">
+          <ManualEntryForm />
+        </div>
+      </Card>
       <div className="space-y-2">
         {entities.map((entity) => (
           <Card key={entity.id} className="flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-medium">{entity.title}</p>
-              <p className="text-xs text-muted">{entity.type}</p>
+              <p className="text-xs text-muted">
+                {entity.type}
+                {entity.source === "manual" ? " · added by you" : ""}
+              </p>
             </div>
             <EntityToggle id={entity.id} includeInResume={entity.includeInResume} />
           </Card>

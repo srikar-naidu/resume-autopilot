@@ -17,7 +17,7 @@
   --border: #2c2828;
   --border-strong: #3b3535;
   --text: #f9f9f9;
-  --text-muted: #a6a0a0;
+  --text-muted: #b8b3c2;
 
   --accent: #d485fc;
   --accent-hover: #e2a6ff;
@@ -27,6 +27,7 @@
   --warning: #f6c667;
   --danger: #ff8a8a;
   --info: #c9a6ff;
+  --verify: #5fe0c0;
 
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.45), 0 20px 44px -22px rgba(0, 0, 0, 0.9);
   --shadow-accent: 0 14px 44px -16px color-mix(in srgb, var(--accent) 60%, transparent);
@@ -50,6 +51,7 @@
   --warning: #b45309;
   --danger: #dc2626;
   --info: #7c3aed;
+  --verify: #0f9d8a;
 
   --shadow-soft: 0 1px 2px rgba(18, 17, 17, 0.06), 0 18px 40px -24px rgba(18, 17, 17, 0.25);
   --shadow-accent: 0 14px 36px -18px color-mix(in srgb, var(--accent) 50%, transparent);
@@ -71,9 +73,11 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
+  --color-verify: var(--verify);
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-playfair), ui-serif, Georgia, "Times New Roman", serif;
+  --font-accent: var(--font-instrument), ui-serif, Georgia, "Times New Roman", serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 
   /* Generous, pill-adjacent corner scale — one lever that lifts every rounded-* element. */
@@ -162,9 +166,11 @@ body {
   font-synthesis: none;
   letter-spacing: -0.01em;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(58rem 40rem at 10% -12%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 62%),
-    radial-gradient(52rem 38rem at 112% 6%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 58%);
+  background-image: radial-gradient(
+    64rem 46rem at 50% -18%,
+    color-mix(in srgb, var(--accent) 20%, transparent),
+    transparent 62%
+  );
   background-attachment: fixed;
   background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;

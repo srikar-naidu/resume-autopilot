@@ -48,7 +48,7 @@ export function NavLinks({
             key={href}
             href={href}
             className={cn(
-              "group relative flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200",
+              "group relative flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/55 focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
               active
                 ? "bg-accent text-accent-ink shadow-[0_10px_28px_-12px_var(--accent)]"
                 : "text-muted hover:bg-surface-2 hover:text-text",

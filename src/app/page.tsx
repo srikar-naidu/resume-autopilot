@@ -67,64 +67,44 @@ const CHIP_TONES = {
 
 function ProductPreview() {
   return (
-    <aside className="animate-fade-up relative mx-auto w-full max-w-md lg:max-w-none">
-      <div className="glass-strong relative rounded-4xl p-3 shadow-[var(--shadow-soft)]">
-        <div className="flex items-center justify-between px-2 py-1.5">
-          <div className="flex items-center gap-1.5" aria-hidden>
-            <span className="h-3 w-3 rounded-full bg-danger/60" />
-            <span className="h-3 w-3 rounded-full bg-warning/60" />
-            <span className="h-3 w-3 rounded-full bg-success/60" />
-          </div>
-          <Badge tone="success" dot>
-            1 page · ATS 88
-          </Badge>
+    <aside className="animate-fade-up relative mx-auto w-full max-w-lg">
+      <div className="overflow-hidden rounded-xl border border-border bg-[#e8e9e3] shadow-[0_32px_80px_-35px_rgba(0,0,0,0.85)]">
+        <div className="flex items-center justify-between border-b border-[#d1d3c9] px-5 py-3 text-[#1b1d18]">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.12em]">Draft / v5</span>
+          <span className="rounded-full bg-[#b8f36b] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em]">1 page</span>
         </div>
-
-        <div className="rounded-3xl bg-[#f4f1f6] p-6 shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)]">
-          <div className="h-3.5 w-2/5 rounded-full bg-[#241f2b]" />
-          <div className="mt-2 h-2 w-1/4 rounded-full bg-[#a99fb2]" />
-          <div className="mt-6 h-2 w-1/3 rounded-full bg-[#d485fc]" />
-          <div className="mt-3 space-y-2">
-            <div className="h-1.5 w-[94%] rounded-full bg-[#cfc7d6]" />
-            <div className="h-1.5 w-[88%] rounded-full bg-[#cfc7d6]" />
-            <div className="h-1.5 w-[66%] rounded-full bg-[#cfc7d6]" />
+        <div className="mx-5 my-5 rounded-sm bg-white px-8 py-7 text-[#181916] shadow-[0_12px_30px_rgba(27,29,24,0.12)]">
+          <p className="font-serif text-[22px] font-bold tracking-tight">Srikar Naidu</p>
+          <p className="mt-1 text-[8px] font-medium uppercase tracking-[0.18em] text-[#74786d]">
+            Software Engineer · Bengaluru
+          </p>
+          <div className="mt-5 border-t border-[#cfd1c8] pt-3">
+            <p className="text-[8px] font-bold uppercase tracking-[0.16em]">Experience</p>
+            <div className="mt-2 flex justify-between text-[10px] font-bold">
+              <span>Platform Engineer</span>
+              <span className="text-[8px] font-medium">2024 — Present</span>
+            </div>
+            <ul className="mt-2 space-y-1.5 text-[8px] leading-relaxed text-[#454840]">
+              <li>• Reduced deployment recovery time by 38% across shared services.</li>
+              <li>• Built typed GitHub evidence sync for 24 merged pull requests.</li>
+              <li>• Maintained original resume layout across PDF exports.</li>
+            </ul>
           </div>
-          <div className="mt-6 h-2 w-1/4 rounded-full bg-[#d485fc]" />
-          <div className="mt-3 space-y-2">
-            <div className="h-1.5 w-[90%] rounded-full bg-[#cfc7d6]" />
-            <div className="h-1.5 w-[78%] rounded-full bg-[#cfc7d6]" />
-          </div>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {["TypeScript", "Next.js", "Postgres"].map((skill) => (
-              <span
-                key={skill}
-                className="rounded-full bg-[#e2d9ec] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#5a4a68]"
-              >
-                {skill}
-              </span>
-            ))}
+          <div className="mt-5 border-t border-[#cfd1c8] pt-3">
+            <p className="text-[8px] font-bold uppercase tracking-[0.16em]">Selected work</p>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {["Next.js", "Postgres", "TypeScript"].map((skill) => (
+                <span key={skill} className="border-l-2 border-[#a4dc62] pl-2 text-[8px] font-semibold">
+                  {skill}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </div>
-
-      <div className="absolute -bottom-6 -left-4 hidden items-center gap-3 rounded-2xl border border-verify/30 bg-bg-deep/90 px-4 py-3 shadow-[var(--shadow-soft)] backdrop-blur-xl sm:flex">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-verify/15 text-verify">
-          <Github className="h-4 w-4" />
-        </span>
-        <span className="leading-tight">
-          <span className="block text-sm font-semibold">24 PRs synced</span>
-          <span className="block text-[11px] text-muted">verified from GitHub</span>
-        </span>
-      </div>
-
-      <div className="absolute -right-3 top-20 hidden items-center gap-2.5 rounded-2xl border border-border bg-bg-deep/90 px-4 py-3 shadow-[var(--shadow-soft)] backdrop-blur-xl lg:flex">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent/15 text-accent">
-          <Ruler className="h-4 w-4" />
-        </span>
-        <span className="leading-tight">
-          <span className="block text-sm font-semibold">Layout intact</span>
-          <span className="block text-[11px] text-muted">your original template</span>
-        </span>
+      <div className="mt-3 flex items-center justify-between text-xs text-muted">
+        <span className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5 text-verify" /> Layout preserved</span>
+        <span className="font-mono text-[10px]">ATS 88 / 100</span>
       </div>
     </aside>
   );
@@ -139,12 +119,12 @@ export default async function LandingPage() {
 
       <header className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-7">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-2xl border border-accent/25 bg-accent/12 text-accent">
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-accent text-accent-ink">
             <Sparkles className="h-4 w-4" />
           </span>
           <span className="text-sm font-semibold tracking-tight">Resume Autopilot</span>
         </div>
-        <Button asChild variant="secondary" size="sm">
+        <Button asChild variant="secondary" size="sm" className="rounded-lg">
           <Link href={session ? "/app" : "/login"}>{session ? "Back to cockpit" : "Sign in"}</Link>
         </Button>
       </header>
@@ -153,28 +133,27 @@ export default async function LandingPage() {
         <section className="animate-fade-up grid items-center gap-14 pt-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pt-20">
           <div>
             <Badge tone="accent" dot>
-              No template mill — just your real record
+              A working record, not a template gallery
             </Badge>
-            <h1 className="mt-6 font-sans text-[2.5rem] font-normal leading-[1.05] tracking-tight sm:text-[3.1rem] lg:text-[3.4rem]">
-              <span className="block">Upload once.</span>
-              <span className="block">Stay razor&#8209;sharp.</span>
-              <span className="mt-1.5 block font-accent italic text-accent">Never retype a bullet again.</span>
+            <h1 className="mt-6 max-w-[11ch] font-sans text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.055em] sm:text-[3.6rem] lg:text-[4.15rem]">
+              Keep every
+              <span className="block text-accent">career win</span>
+              on record.
             </h1>
-            <p className="mt-7 max-w-[60ch] text-[15px] leading-relaxed text-muted sm:text-base">
-              Resume Autopilot turns your résumé into a living career record, keeps your original layout intact, syncs
-              merged GitHub pull requests as proof, and generates a strictly one-page PDF — without inventing metrics or
-              overwriting your name.
+            <p className="mt-7 max-w-[58ch] text-[15px] leading-7 text-muted sm:text-base">
+              Upload a résumé once. Approve extracted experience, sync verified GitHub work, and generate an accurate
+              one-page PDF without losing the layout you already trust.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3.5">
               {session ? (
                 <>
-                  <Button asChild size="lg">
+                  <Button asChild size="lg" className="rounded-lg">
                     <Link href="/app/editor">
                       Open résumé editor
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </Button>
-                  <Button asChild variant="secondary" size="lg">
+                  <Button asChild variant="secondary" size="lg" className="rounded-lg">
                     <Link href="/app/preview">
                       <Eye className="h-4 w-4" />
                       Preview résumé
@@ -183,13 +162,13 @@ export default async function LandingPage() {
                 </>
               ) : (
                 <>
-                  <Button asChild size="lg">
+                  <Button asChild size="lg" className="rounded-lg">
                     <Link href="/login">
                       <Github className="h-4 w-4" />
                       Sign in with GitHub
                     </Link>
                   </Button>
-                  <Button asChild variant="secondary" size="lg">
+                  <Button asChild variant="secondary" size="lg" className="rounded-lg">
                     <Link href="#how">See how it works</Link>
                   </Button>
                 </>

@@ -10,18 +10,18 @@
 
 :root,
 .dark {
-  --bg: #121111;
-  --bg-deep: #0c0b0b;
-  --surface: #1b1818;
-  --surface-2: #242020;
-  --border: #2c2828;
-  --border-strong: #3b3535;
+  --bg: #111310;
+  --bg-deep: #0b0d0a;
+  --surface: #171a16;
+  --surface-2: #20241e;
+  --border: #30352d;
+  --border-strong: #464d40;
   --text: #f9f9f9;
-  --text-muted: #b8b3c2;
+  --text-muted: #a9afa2;
 
-  --accent: #d485fc;
-  --accent-hover: #e2a6ff;
-  --accent-ink: #1b0f24;
+  --accent: #b8f36b;
+  --accent-hover: #caf79a;
+  --accent-ink: #17210d;
 
   --success: #6fdc9f;
   --warning: #f6c667;
@@ -166,11 +166,7 @@ body {
   font-synthesis: none;
   letter-spacing: -0.01em;
   background-color: var(--bg);
-  background-image: radial-gradient(
-    64rem 46rem at 50% -18%,
-    color-mix(in srgb, var(--accent) 20%, transparent),
-    transparent 62%
-  );
+  background-image: none;
   background-attachment: fixed;
   background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;

@@ -43,17 +43,14 @@ function Stat({
   footer?: React.ReactNode;
 }) {
   return (
-    <Card className="lift overflow-hidden">
-      <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent" aria-hidden />
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium uppercase tracking-[0.09em] text-muted">{label}</span>
-        <span className="grid h-9 w-9 place-items-center rounded-xl border border-accent/20 bg-accent/10 text-accent">
-          <Icon className="h-4 w-4" />
-        </span>
+    <div className="border-l border-border px-5 first:border-l-0">
+      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+        <Icon className="h-3.5 w-3.5 text-accent" />
+        {label}
       </div>
-      <p className="mt-4 font-display text-2xl font-medium">{value}</p>
+      <p className="mt-3 font-display text-2xl font-medium">{value}</p>
       {footer ? <div className="mt-1.5 text-xs text-muted">{footer}</div> : null}
-    </Card>
+    </div>
   );
 }
 
@@ -97,21 +94,21 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="animate-fade-up flex flex-wrap items-start justify-between gap-5">
+    <div className="space-y-7">
+      <div className="animate-fade-up flex flex-wrap items-end justify-between gap-5 border-b border-border pb-7">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted">Cockpit</p>
-          <h1 className="mt-1.5 font-display text-3xl font-medium">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Career workspace</p>
+          <h1 className="mt-2 font-display text-4xl font-medium">
             {profile?.fullName ? profile.fullName : "Career record ready"}
           </h1>
           <p className="mt-1.5 text-sm text-muted">
-            {profile?.targetRole ? `Aiming for ${profile.targetRole}` : "Keep it sharp. Ship one page."}
+            {profile?.targetRole ? `Target: ${profile.targetRole}` : "Keep the evidence current. Ship one page."}
           </p>
         </div>
         <SyncAndUpdateButton />
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 stagger">
+      <div className="grid gap-5 border-y border-border py-5 sm:grid-cols-2 lg:grid-cols-4 stagger">
         <Stat
           icon={FileText}
           label="Latest build"
@@ -120,16 +117,15 @@ export default async function DashboardPage() {
         />
         <Link
           href="/app/ats"
-          className="lift group relative overflow-hidden rounded-3xl border border-border bg-surface/70 p-6 shadow-[var(--shadow-soft)] backdrop-blur-xl"
+          className="group border-l border-border px-5 first:border-l-0"
         >
-          <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent" aria-hidden />
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-[0.09em] text-muted">ATS score</span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">ATS score</span>
             <ScoreRing score={latest?.atsScore ?? 0} />
           </div>
-          <p className="mt-4 font-display text-2xl font-medium">{latest ? `${latest.atsScore}/100` : "—"}</p>
+          <p className="mt-3 font-display text-2xl font-medium">{latest ? `${latest.atsScore}/100` : "—"}</p>
           <div className="mt-1.5 inline-flex items-center gap-1 text-xs text-accent">
-            See the checks
+            Review checks
             <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
           </div>
         </Link>
@@ -148,9 +144,16 @@ export default async function DashboardPage() {
       </div>
 
       {lastSync ? (
-        <Card className="animate-fade-up">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>Last sync</CardTitle>
+        <Card className="animate-fade-up rounded-xl">
+          <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
+            <div>
+              <CardTitle>Latest evidence sync</CardTitle>
+              <CardDescription>
+                {lastSync.truncated
+                  ? "The sync hit the result cap — some merged pull requests may not have been imported."
+                  : "Merged pull requests were imported and de-duplicated by URL."}
+              </CardDescription>
+            </div>
             <div className="flex items-center gap-2.5">
               <Badge tone={lastSync.status === "succeeded" ? "success" : "warning"} dot>
                 {lastSync.status}
@@ -158,32 +161,38 @@ export default async function DashboardPage() {
               <span className="text-xs text-muted">{formatDate(lastSync.createdAt)}</span>
             </div>
           </div>
-          <CardDescription>
-            {lastSync.truncated
-              ? "The sync hit the result cap — some merged pull requests may not have been imported."
-              : "Merged pull requests were imported and de-duplicated by URL."}
-          </CardDescription>
         </Card>
       ) : null}
 
-      <div>
-        <h2 className="text-sm font-semibold tracking-tight">Fast moves</h2>
-        <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 stagger">
-          {QUICK_ACTIONS.map(({ href, label, icon: Icon, hint }) => (
-            <Link key={href} href={href} className="lift glass group flex flex-col gap-4 rounded-3xl p-5">
-              <span className="grid h-9 w-9 place-items-center rounded-xl border border-accent/20 bg-accent/10 text-accent">
-                <Icon className="h-4 w-4" />
-              </span>
-              <span>
-                <span className="flex items-center gap-1 text-sm font-semibold tracking-tight">
-                  {label}
-                  <ArrowRight className="h-3.5 w-3.5 -translate-x-1 text-accent opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100" />
+      <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight">Next actions</h2>
+          <div className="mt-4 divide-y divide-border border-y border-border">
+            {QUICK_ACTIONS.map(({ href, label, icon: Icon, hint }) => (
+              <Link key={href} href={href} className="group flex items-center gap-4 py-4">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-accent">
+                  <Icon className="h-4 w-4" />
                 </span>
-                <span className="mt-1.5 block text-xs text-muted">{hint}</span>
-              </span>
-            </Link>
-          ))}
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1 text-sm font-semibold tracking-tight group-hover:text-accent">
+                    {label}
+                    <ArrowRight className="h-3.5 w-3.5 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
+                  </span>
+                  <span className="mt-1.5 block text-xs text-muted">{hint}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
         </div>
+        <aside className="rounded-xl border border-accent/25 bg-accent/[0.06] p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">Current state</p>
+          <p className="mt-3 font-display text-xl">
+            {latest ? "A build is ready to review." : "No version built yet."}
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-muted">
+            {latest ? "Check ranking, verify evidence, and export only after the document passes." : "Upload a résumé, approve its fields, then generate the first one-page build."}
+          </p>
+        </aside>
       </div>
     </div>
   );

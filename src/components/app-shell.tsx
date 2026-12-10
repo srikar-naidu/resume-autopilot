@@ -17,41 +17,56 @@ export function AppShell({
   email?: string | null;
 }) {
   return (
-    <div className="relative flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-bg/75 backdrop-blur-2xl">
-        <div className="mx-auto flex h-20 w-full max-w-[1180px] items-center justify-between gap-6 px-4 sm:px-6">
-          <Link href="/" className="group flex items-center gap-2.5">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl border border-accent/25 bg-accent/12 text-accent transition-colors group-hover:border-accent/50 group-hover:bg-accent/20">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <span className="hidden leading-tight sm:block">
-              <span className="block text-sm font-semibold tracking-tight">Resume Autopilot</span>
-              <span className="block text-[11px] text-muted">résumé on autopilot</span>
-            </span>
-          </Link>
+    <div className="relative min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+      <aside className="hidden border-r border-border bg-bg-deep/80 px-4 py-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+        <Link href="/" className="group flex items-center gap-3 px-2">
+          <span className="grid h-9 w-9 place-items-center rounded-lg border border-accent/30 bg-accent text-accent-ink">
+            <Sparkles className="h-4 w-4" />
+          </span>
+          <span className="text-sm font-semibold tracking-tight">Resume Autopilot</span>
+        </Link>
 
+        <div className="mt-8">
+          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">Workspace</p>
           <NavLinks inboxCount={inboxCount} orientation="desktop" />
-
-          <div className="flex items-center gap-3">
-            {devMode ? (
-              <Badge tone="warning" dot className="hidden lg:inline-flex">
-                Dev mode
-              </Badge>
-            ) : null}
-            <span className="hidden max-w-[180px] truncate text-xs text-muted xl:inline">{email}</span>
-            <form action={signOutAction}>
-              <Button variant="secondary" size="sm" type="submit">
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Sign out</span>
-              </Button>
-            </form>
-          </div>
         </div>
 
-        <NavLinks inboxCount={inboxCount} orientation="mobile" />
-      </header>
+        <div className="mt-auto border-t border-border pt-4">
+          {devMode ? (
+            <Badge tone="warning" dot className="mb-3 ml-2">
+              Dev mode
+            </Badge>
+          ) : null}
+          <div className="mb-3 max-w-full px-2 text-xs leading-relaxed text-muted">
+            <span className="block text-[10px] uppercase tracking-[0.12em]">Signed in</span>
+            <span className="mt-1 block truncate text-text">{email}</span>
+          </div>
+          <form action={signOutAction}>
+            <Button variant="ghost" size="sm" type="submit" className="w-full justify-start">
+              <LogOut className="h-3.5 w-3.5" />
+              Sign out
+            </Button>
+          </form>
+        </div>
+      </aside>
 
-      <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-10 sm:px-6 sm:py-14">{children}</main>
+      <div className="min-w-0">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-border bg-bg/90 px-4 backdrop-blur-xl lg:hidden">
+          <Link href="/" className="flex items-center gap-2">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-accent-ink">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <span className="text-sm font-semibold">Resume Autopilot</span>
+          </Link>
+          <form action={signOutAction}>
+            <Button variant="ghost" size="icon" type="submit" aria-label="Sign out">
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </form>
+        </header>
+        <NavLinks inboxCount={inboxCount} orientation="mobile" />
+        <main className="mx-auto w-full max-w-[1320px] px-4 py-8 sm:px-7 lg:px-10 lg:py-10">{children}</main>
+      </div>
     </div>
   );
 }

@@ -12,7 +12,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/app", label: "Dashboard", icon: LayoutDashboard },
@@ -25,16 +24,23 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
 
 export function NavLinks({
   inboxCount,
-  orientation = "vertical",
+  orientation = "desktop",
 }: {
   inboxCount: number;
-  orientation?: "vertical" | "horizontal";
+  orientation?: "desktop" | "mobile";
 }) {
   const pathname = usePathname();
-  const horizontal = orientation === "horizontal";
+  const desktop = orientation === "desktop";
 
   return (
-    <nav className={cn(horizontal ? "flex items-center gap-1.5 overflow-x-auto px-4 py-2" : "flex flex-col gap-1 p-3")}>
+    <nav
+      aria-label="Primary"
+      className={cn(
+        desktop
+          ? "hidden items-center gap-1 rounded-full border border-border bg-surface/50 p-1.5 backdrop-blur-xl xl:flex"
+          : "flex items-center gap-1.5 overflow-x-auto px-4 pb-3 pt-1 [scrollbar-width:none] xl:hidden",
+      )}
+    >
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = href === "/app" ? pathname === "/app" : Boolean(pathname?.startsWith(href));
         return (
@@ -42,22 +48,28 @@ export function NavLinks({
             key={href}
             href={href}
             className={cn(
-              "group relative flex items-center gap-3 rounded-xl text-sm transition-colors duration-200",
-              horizontal ? "shrink-0 px-3 py-2" : "px-3 py-2",
-              active ? "bg-accent/12 text-text" : "text-muted hover:bg-surface-2 hover:text-text",
+              "group relative flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all duration-200",
+              active
+                ? "bg-accent text-accent-ink shadow-[0_10px_28px_-12px_var(--accent)]"
+                : "text-muted hover:bg-surface-2 hover:text-text",
             )}
           >
-            {active && !horizontal ? (
-              <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-accent" aria-hidden />
-            ) : null}
             <Icon
-              className={cn("h-4 w-4 shrink-0 transition-colors", active ? "text-accent" : "text-muted group-hover:text-text")}
+              className={cn(
+                "h-4 w-4 shrink-0 transition-colors",
+                active ? "text-accent-ink" : "text-muted group-hover:text-text",
+              )}
             />
-            <span className="flex-1 whitespace-nowrap font-medium">{label}</span>
+            <span className="whitespace-nowrap">{label}</span>
             {href === "/app/inbox" && inboxCount > 0 ? (
-              <Badge tone="accent" className={cn(horizontal && "ml-0.5")}>
+              <span
+                className={cn(
+                  "ml-0.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold tabular-nums",
+                  active ? "bg-accent-ink/15 text-accent-ink" : "bg-accent/15 text-accent",
+                )}
+              >
                 {inboxCount}
-              </Badge>
+              </span>
             ) : null}
           </Link>
         );

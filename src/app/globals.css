@@ -72,7 +72,8 @@
   --color-danger: var(--danger);
   --color-info: var(--info);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair), ui-serif, Georgia, "Times New Roman", serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 
   --animate-fade-up: fade-up 0.55s cubic-bezier(0.21, 0.6, 0.35, 1) both;
@@ -149,6 +150,8 @@ html {
 body {
   color: var(--text);
   font-family: var(--font-sans);
+  font-synthesis: none;
+  letter-spacing: -0.01em;
   background-color: var(--bg);
   background-image:
     radial-gradient(58rem 40rem at 10% -12%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 62%),

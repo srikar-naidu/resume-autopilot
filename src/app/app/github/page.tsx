@@ -7,8 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SyncGithubButton } from "@/components/forms/sync-button";
 import { formatDate } from "@/lib/utils";
-import { signInGithub } from "@/app/actions/auth";
-import { Button } from "@/components/ui/button";
 
 export default async function GithubPage() {
   const user = await requireUser();
@@ -40,13 +38,6 @@ export default async function GithubPage() {
           Dev mode — GitHub data is simulated. Connect a GitHub OAuth app for live sync. There is no personal access
           token field.
         </div>
-      ) : null}
-      {!mock ? (
-        <form action={signInGithub}>
-          <Button type="submit" variant={account ? "secondary" : "default"}>
-            {account ? "Reconnect GitHub" : "Connect GitHub with OAuth"}
-          </Button>
-        </form>
       ) : null}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <Card>

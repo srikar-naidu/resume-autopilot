@@ -1,12 +1,24 @@
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/app-shell";
+import { filterInboxItemsNotAlreadyOnResume } from "@/lib/github/skill-suggestions";
 
 export default async function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const inboxCount = await prisma.inboxItem.count({
-    where: { userId: user.id, status: "pending" },
-  });
+  const [pendingItems, resumeSkills] = await Promise.all([
+    prisma.inboxItem.findMany({
+      where: { userId: user.id, status: "pending" },
+      select: { entityType: true, title: true },
+    }),
+    prisma.careerEntity.findMany({
+      where: { userId: user.id, type: "SKILL", approvalStatus: "approved", includeInResume: true },
+      select: { title: true },
+    }),
+  ]);
+  const inboxCount = filterInboxItemsNotAlreadyOnResume(
+    pendingItems,
+    resumeSkills.map((skill) => skill.title),
+  ).length;
   return (
     <AppShell inboxCount={inboxCount} devMode={process.env.AUTH_DEV_MODE === "true"} email={user.email}>
       {children}

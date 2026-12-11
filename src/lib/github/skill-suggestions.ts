@@ -74,9 +74,35 @@ const SKILL_NAMES: Record<string, string> = {
   vue: "Vue",
 };
 
+const SKILL_CATEGORY_PREFIX =
+  /^(?:languages?|programming\s+languages?|frameworks?|tools?|tooling\s*&\s*cloud|llm\s*&\s*genai|data\s*&\s*storage|databases?|cloud(?:\s*&\s*infrastructure)?|evaluation|frontend|backend|devops|ai\s*&\s*ml)\s*:\s*/i;
+
 export function normalizeSkillName(name: string) {
   const compact = name.trim().normalize("NFKC").toLowerCase().replace(/[\s._\/-]+/g, "");
   return SKILL_ALIASES[compact] ?? compact;
+}
+
+function getResumeSkillKeys(existingSkills: string[]) {
+  return new Set(
+    existingSkills.flatMap((skill) =>
+      skill
+        .trim()
+        .replace(SKILL_CATEGORY_PREFIX, "")
+        .split(/[,;|•\n]+/)
+        .map(normalizeSkillName)
+        .filter(Boolean),
+    ),
+  );
+}
+
+export function filterInboxItemsNotAlreadyOnResume<T extends { entityType: string; title: string }>(
+  items: T[],
+  existingSkills: string[],
+): T[] {
+  const resumeSkills = getResumeSkillKeys(existingSkills);
+  return items.filter(
+    (item) => item.entityType !== "SKILL" || !resumeSkills.has(normalizeSkillName(item.title)),
+  );
 }
 
 export function githubSkillSourceKey(name: string) {
@@ -87,7 +113,7 @@ export function filterGithubSkillsNotInResume(
   suggestions: GithubSkillSuggestion[],
   existingSkills: string[],
 ): GithubSkillSuggestion[] {
-  const existing = new Set(existingSkills.map(normalizeSkillName));
+  const existing = getResumeSkillKeys(existingSkills);
   return suggestions.filter((suggestion) => !existing.has(normalizeSkillName(suggestion.name)));
 }
 

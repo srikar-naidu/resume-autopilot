@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InboxActions } from "@/components/forms/inbox-form";
+import { filterInboxItemsNotAlreadyOnResume } from "@/lib/github/skill-suggestions";
 
 type RepositoryEvidence = { repoFullName: string; htmlUrl: string };
 
@@ -23,15 +24,22 @@ function getRepositoryEvidence(payload: unknown): RepositoryEvidence[] {
 
 export default async function InboxPage() {
   const user = await requireUser();
-  const items = await prisma.inboxItem.findMany({
-    where: { userId: user.id, status: { in: ["pending", "deferred"] } },
-    orderBy: { createdAt: "desc" },
-  });
+  const [items, resumeSkills] = await Promise.all([
+    prisma.inboxItem.findMany({
+      where: { userId: user.id, status: { in: ["pending", "deferred"] } },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.careerEntity.findMany({
+      where: { userId: user.id, type: "SKILL", approvalStatus: "approved", includeInResume: true },
+      select: { title: true },
+    }),
+  ]);
+  const visibleItems = filterInboxItemsNotAlreadyOnResume(items, resumeSkills.map((skill) => skill.title));
 
   return (
     <div className="space-y-8">
       <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Achievements inbox</h1>
-      {items.map((item) => {
+      {visibleItems.map((item) => {
         const githubSkillSuggestion = item.source === "github" && item.entityType === "SKILL";
         const repositoryEvidence = githubSkillSuggestion ? getRepositoryEvidence(item.payload) : [];
         return (
@@ -77,7 +85,7 @@ export default async function InboxPage() {
           </Card>
         );
       })}
-      {!items.length ? (
+      {!visibleItems.length ? (
         <EmptyState
           icon={Inbox}
           title="Inbox is clear"

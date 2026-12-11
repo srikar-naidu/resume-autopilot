@@ -7,6 +7,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
 import { SyncAndUpdateButton } from "@/components/forms/sync-button";
+import { filterInboxItemsNotAlreadyOnResume } from "@/lib/github/skill-suggestions";
 import { UploadReview } from "@/components/forms/upload-review";
 
 function ScoreRing({ score }: { score: number }) {
@@ -62,14 +63,25 @@ const QUICK_ACTIONS: { href: string; label: string; icon: LucideIcon; hint: stri
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const [profile, latest, inbox, connection, lastSync, originals] = await Promise.all([
+  const [profile, latest, pendingItems, resumeSkills, connection, lastSync, originals] = await Promise.all([
     prisma.careerProfile.findUnique({ where: { userId: user.id } }),
     prisma.resumeVersion.findFirst({ where: { userId: user.id }, orderBy: { number: "desc" } }),
-    prisma.inboxItem.count({ where: { userId: user.id, status: "pending" } }),
+    prisma.inboxItem.findMany({
+      where: { userId: user.id, status: "pending" },
+      select: { entityType: true, title: true },
+    }),
+    prisma.careerEntity.findMany({
+      where: { userId: user.id, type: "SKILL", approvalStatus: "approved", includeInResume: true },
+      select: { title: true },
+    }),
     prisma.githubConnection.findUnique({ where: { userId: user.id } }),
     prisma.githubSyncRun.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
     prisma.resumeDocument.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
   ]);
+  const inbox = filterInboxItemsNotAlreadyOnResume(
+    pendingItems,
+    resumeSkills.map((skill) => skill.title),
+  ).length;
 
   if (!originals) {
     return (

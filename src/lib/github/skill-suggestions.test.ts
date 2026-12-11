@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   collectGithubSkillSuggestions,
+  filterInboxItemsNotAlreadyOnResume,
   filterGithubSkillsNotInResume,
   findStaleGithubSkillSuggestionIds,
   githubSkillSourceKey,
@@ -53,6 +54,35 @@ describe("GitHub skill suggestions", () => {
     const suggestions = filterGithubSkillsNotInResume(collectGithubSkillSuggestions(repositories), ["React.js"]);
 
     expect(suggestions.some((suggestion) => suggestion.name === "React")).toBe(false);
+  });
+
+  it("matches skills extracted from categorized resume lines", () => {
+    const suggestions = collectGithubSkillSuggestions([
+      ...repositories,
+      {
+        repoFullName: "person/python-project",
+        htmlUrl: "https://github.com/person/python-project",
+        languages: ["Python"],
+        topics: [],
+      },
+    ]);
+    const filtered = filterGithubSkillsNotInResume(suggestions, ["Languages: Python", "Frameworks: React"]);
+
+    expect(filtered.some((suggestion) => suggestion.name === "Python")).toBe(false);
+    expect(filtered.some((suggestion) => suggestion.name === "React")).toBe(false);
+  });
+
+  it("hides existing resume skills from the inbox immediately", () => {
+    const visibleItems = filterInboxItemsNotAlreadyOnResume(
+      [
+        { entityType: "SKILL", title: "Python" },
+        { entityType: "SKILL", title: "Rust" },
+        { entityType: "ACHIEVEMENT", title: "Python award" },
+      ],
+      ["Languages: Python"],
+    );
+
+    expect(visibleItems.map((item) => item.title)).toEqual(["Rust", "Python award"]);
   });
 
   it("clears unreviewed GitHub skills no longer present in the eligible repositories", () => {

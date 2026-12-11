@@ -1,45 +1,56 @@
 import { describe, expect, it } from "vitest";
-import { findGithubSkillSuggestions, githubSkillSourceKey } from "@/lib/github/skill-suggestions";
+import {
+  collectGithubSkillSuggestions,
+  filterGithubSkillsNotInResume,
+  githubSkillSourceKey,
+  normalizeSkillName,
+} from "@/lib/github/skill-suggestions";
 
-const since = new Date("2026-12-01T00:00:00.000Z");
 const repositories = [
   {
-    repoFullName: "person/new-project",
-    htmlUrl: "https://github.com/person/new-project",
-    createdAt: "2026-12-05T00:00:00.000Z",
-    languages: ["Rust", "TypeScript"],
+    repoFullName: "person/project-one",
+    htmlUrl: "https://github.com/person/project-one",
+    languages: ["JavaScript", "TypeScript"],
+    topics: ["reactjs", "next.js", "portfolio"],
   },
   {
-    repoFullName: "person/older-project",
-    htmlUrl: "https://github.com/person/older-project",
-    createdAt: "2026-11-20T00:00:00.000Z",
-    languages: ["Python"],
-  },
-  {
-    repoFullName: "person/another-new-project",
-    htmlUrl: "https://github.com/person/another-new-project",
-    createdAt: "2026-12-08T00:00:00.000Z",
-    languages: ["rust"],
+    repoFullName: "person/project-two",
+    htmlUrl: "https://github.com/person/project-two",
+    languages: ["JavaScript"],
+    topics: ["React.js", "node-js"],
   },
 ];
 
 describe("GitHub skill suggestions", () => {
-  it("only suggests unclaimed languages in newly created repositories", () => {
-    const suggestions = findGithubSkillSuggestions(repositories, since, ["typescript"], []);
-
-    expect(suggestions.map(({ language, repoFullName }) => [language, repoFullName])).toEqual([
-      ["Rust", "person/new-project"],
-    ]);
+  it("normalizes case, punctuation, and common technology aliases", () => {
+    expect(normalizeSkillName("React")).toBe("react");
+    expect(normalizeSkillName("React JS")).toBe("react");
+    expect(normalizeSkillName("React.js")).toBe("react");
+    expect(normalizeSkillName("React Native")).toBe("reactnative");
+    expect(normalizeSkillName("Node JS")).toBe("nodejs");
+    expect(normalizeSkillName("Node.js")).toBe("nodejs");
+    expect(normalizeSkillName("Type Script")).toBe("typescript");
+    expect(normalizeSkillName(".NET")).toBe("dotnet");
   });
 
-  it("does not re-suggest dismissed or previously suggested languages", () => {
-    const suggestions = findGithubSkillSuggestions(
-      repositories,
-      since,
-      ["TypeScript"],
-      [githubSkillSourceKey("Rust")],
-    );
+  it("groups signals across all repositories into one canonical skill with all evidence", () => {
+    const suggestions = collectGithubSkillSuggestions(repositories);
+    const react = suggestions.find((suggestion) => suggestion.name === "React");
+    const javascript = suggestions.find((suggestion) => suggestion.name === "JavaScript");
+    const next = suggestions.find((suggestion) => suggestion.name === "Next.js");
 
-    expect(suggestions).toEqual([]);
+    expect(react?.repositories.map((repository) => repository.repoFullName)).toEqual([
+      "person/project-one",
+      "person/project-two",
+    ]);
+    expect(react?.aliases).toEqual(["React.js", "reactjs"]);
+    expect(javascript?.repositories).toHaveLength(2);
+    expect(next?.sourceKey).toBe(githubSkillSourceKey("Next"));
+  });
+
+  it("does not suggest a skill already represented by a spelling variant in the resume", () => {
+    const suggestions = filterGithubSkillsNotInResume(collectGithubSkillSuggestions(repositories), ["React.js"]);
+
+    expect(suggestions.some((suggestion) => suggestion.name === "React")).toBe(false);
   });
 });

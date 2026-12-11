@@ -3,7 +3,12 @@ import { prisma } from "@/lib/db";
 import { encryptSecret } from "@/lib/crypto";
 import { liveGithubClient } from "@/lib/github/client";
 import { mockGithubClient } from "@/lib/github/mock";
-import { findGithubSkillSuggestions } from "@/lib/github/skill-suggestions";
+import {
+  collectGithubSkillSuggestions,
+  filterGithubSkillsNotInResume,
+  githubSkillSourceKey,
+  normalizeSkillName,
+} from "@/lib/github/skill-suggestions";
 import { getGithubAccessToken } from "@/lib/github/token";
 import type { GithubSyncSnapshot } from "@/lib/github/types";
 export { orgGroups } from "@/lib/github/types";
@@ -14,15 +19,12 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
   const account = await prisma.account.findFirst({
     where: { userId, provider: "github" },
   });
-  const skillScanSince = connection?.lastSyncedAt ?? new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const skillScanSinceIso = skillScanSince.toISOString();
-
   const useMock = process.env.AUTH_DEV_MODE === "true" && !account?.access_token && !connection?.encryptedToken;
 
   let snapshot: GithubSyncSnapshot;
   try {
     if (useMock) {
-      snapshot = await mockGithubClient.fetchSnapshot({ periodDays, since: skillScanSinceIso });
+      snapshot = await mockGithubClient.fetchSnapshot({ periodDays });
     } else {
       const access = await getGithubAccessToken(userId);
       if (!access.ok) {
@@ -41,7 +43,6 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
       snapshot = await liveGithubClient.fetchSnapshot({
         periodDays,
         token: access.token,
-        since: skillScanSinceIso,
       });
       await prisma.githubConnection.upsert({
         where: { userId },
@@ -128,43 +129,79 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
 
   const [careerSkills, inboxSkills] = await Promise.all([
     prisma.careerEntity.findMany({
-      where: { userId, type: EntityType.SKILL },
+      where: {
+        userId,
+        type: EntityType.SKILL,
+        approvalStatus: ApprovalStatus.approved,
+        includeInResume: true,
+      },
       select: { title: true },
     }),
     prisma.inboxItem.findMany({
       where: { userId, entityType: EntityType.SKILL },
-      select: { title: true, sourceKey: true },
+      select: { id: true, title: true, source: true, sourceKey: true, status: true },
     }),
   ]);
-  const skillSuggestions = findGithubSkillSuggestions(
-    snapshot.repositoryLanguages,
-    skillScanSince,
-    [...careerSkills.map((skill) => skill.title), ...inboxSkills.map((skill) => skill.title)],
-    inboxSkills.map((skill) => skill.sourceKey),
+  const suggestions = filterGithubSkillsNotInResume(
+    collectGithubSkillSuggestions(snapshot.repositorySkills),
+    careerSkills.map((skill) => skill.title),
   );
-  if (skillSuggestions.length) {
+  const suggestionsToCreate: typeof suggestions = [];
+  const suggestionsToUpdate: { id: string; suggestion: (typeof suggestions)[number] }[] = [];
+
+  for (const suggestion of suggestions) {
+    const skillKey = normalizeSkillName(suggestion.name);
+
+    const existingInboxItem = inboxSkills.find((item) => normalizeSkillName(item.title) === skillKey);
+    if (existingInboxItem) {
+      if (
+        existingInboxItem.source === SourceKind.github &&
+        (existingInboxItem.status === ApprovalStatus.pending || existingInboxItem.status === ApprovalStatus.deferred)
+      ) {
+        suggestionsToUpdate.push({ id: existingInboxItem.id, suggestion });
+      }
+      continue;
+    }
+
+    if (inboxSkills.some((item) => item.sourceKey === githubSkillSourceKey(suggestion.name))) continue;
+    suggestionsToCreate.push(suggestion);
+  }
+
+  const suggestionData = (suggestion: (typeof suggestions)[number]) => ({
+    title: suggestion.name,
+    description:
+      `GitHub found ${suggestion.name} in ${suggestion.repositories.length} of your public repositories. ` +
+      `Language and topic signals do not prove you wrote the code or personally used the technology. ` +
+      `Did you work with ${suggestion.name} yourself?`,
+    technologies: [],
+    evidenceUrl: suggestion.repositories[0]?.htmlUrl ?? "",
+    sourceKey: suggestion.sourceKey,
+    payload: {
+      kind: "github_skill_signal",
+      aliases: suggestion.aliases,
+      repositories: suggestion.repositories,
+    },
+  });
+
+  await Promise.all(
+    suggestionsToUpdate.map(({ id, suggestion }) =>
+      prisma.inboxItem.update({
+        where: { id },
+        data: suggestionData(suggestion),
+      }),
+    ),
+  );
+  if (suggestionsToCreate.length) {
     await prisma.inboxItem.createMany({
-      data: skillSuggestions.map((suggestion) => ({
+      data: suggestionsToCreate.map((suggestion) => ({
         userId,
         entityType: EntityType.SKILL,
-        title: suggestion.language,
         organization: "",
-        date: suggestion.createdAt.slice(0, 10),
-        description:
-          `GitHub detected ${suggestion.language} in your new repository ${suggestion.repoFullName}. ` +
-          `Repository language data only shows that code is present; it does not prove you wrote it or learned the language. ` +
-          `Did you work with ${suggestion.language} yourself?`,
-        technologies: [suggestion.language],
-        evidenceUrl: suggestion.evidenceUrl,
+        date: "",
         suggestedBullet: "",
         source: SourceKind.github,
-        sourceKey: suggestion.sourceKey,
         status: ApprovalStatus.pending,
-        payload: {
-          kind: "github_language_observation",
-          repoFullName: suggestion.repoFullName,
-          language: suggestion.language,
-        },
+        ...suggestionData(suggestion),
       })),
     });
   }
@@ -203,7 +240,8 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
     newMergedPrs: newPrs,
     organizationsTouched: orgs.size,
     newRepositories: newRepos.size,
-    skillSuggestionsCreated: skillSuggestions.length,
+    skillSuggestionsCreated: suggestionsToCreate.length,
+    skillSuggestionsUpdated: suggestionsToUpdate.length,
     clearedSuggestions: cleared.count,
     usedMock: snapshot.usedMock,
     truncated: snapshot.truncated,

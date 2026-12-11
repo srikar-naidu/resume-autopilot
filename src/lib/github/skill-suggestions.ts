@@ -1,51 +1,142 @@
-import type { GithubRepositoryLanguages } from "@/lib/github/types";
+import type { GithubRepositorySkills } from "@/lib/github/types";
+
+export type GithubRepositoryReference = {
+  repoFullName: string;
+  htmlUrl: string;
+};
 
 export type GithubSkillSuggestion = {
-  language: string;
-  repoFullName: string;
-  evidenceUrl: string;
-  createdAt: string;
+  name: string;
   sourceKey: string;
+  aliases: string[];
+  repositories: GithubRepositoryReference[];
+};
+
+const SKILL_ALIASES: Record<string, string> = {
+  csharp: "csharp",
+  "c#": "csharp",
+  cpp: "cpp",
+  "c++": "cpp",
+  cplusplus: "cpp",
+  dotnet: "dotnet",
+  ecmascript: "javascript",
+  express: "express",
+  expressjs: "express",
+  go: "go",
+  golang: "go",
+  javascript: "javascript",
+  js: "javascript",
+  kubernetes: "kubernetes",
+  k8s: "kubernetes",
+  next: "nextjs",
+  nextjs: "nextjs",
+  net: "dotnet",
+  node: "nodejs",
+  nodejs: "nodejs",
+  postgres: "postgresql",
+  postgresql: "postgresql",
+  python: "python",
+  python3: "python",
+  react: "react",
+  reactjs: "react",
+  svelte: "svelte",
+  sveltejs: "svelte",
+  ts: "typescript",
+  typescript: "typescript",
+  vue: "vue",
+  vuejs: "vue",
+};
+
+const SKILL_NAMES: Record<string, string> = {
+  api: "API",
+  aws: "AWS",
+  csharp: "C#",
+  css: "CSS",
+  cpp: "C++",
+  devops: "DevOps",
+  dotnet: ".NET",
+  express: "Express",
+  go: "Go",
+  graphql: "GraphQL",
+  html: "HTML",
+  jwt: "JWT",
+  javascript: "JavaScript",
+  kubernetes: "Kubernetes",
+  nextjs: "Next.js",
+  nodejs: "Node.js",
+  postgresql: "PostgreSQL",
+  python: "Python",
+  react: "React",
+  sql: "SQL",
+  svelte: "Svelte",
+  typescript: "TypeScript",
+  ui: "UI",
+  vue: "Vue",
 };
 
 export function normalizeSkillName(name: string) {
-  return name.trim().toLowerCase().replace(/\s+/g, " ");
+  const compact = name.trim().normalize("NFKC").toLowerCase().replace(/[\s._\/-]+/g, "");
+  return SKILL_ALIASES[compact] ?? compact;
 }
 
-export function githubSkillSourceKey(language: string) {
-  return `github:skill:${normalizeSkillName(language)}`;
+export function githubSkillSourceKey(name: string) {
+  return `github:skill:${normalizeSkillName(name)}`;
 }
 
-export function findGithubSkillSuggestions(
-  repositories: GithubRepositoryLanguages[],
-  since: Date,
+export function filterGithubSkillsNotInResume(
+  suggestions: GithubSkillSuggestion[],
   existingSkills: string[],
-  existingSuggestionKeys: string[],
 ): GithubSkillSuggestion[] {
-  const knownSkills = new Set(existingSkills.map(normalizeSkillName));
-  const knownSuggestionKeys = new Set(existingSuggestionKeys);
-  const suggestions: GithubSkillSuggestion[] = [];
+  const existing = new Set(existingSkills.map(normalizeSkillName));
+  return suggestions.filter((suggestion) => !existing.has(normalizeSkillName(suggestion.name)));
+}
+
+function displaySkillName(name: string, key: string) {
+  const canonical = SKILL_NAMES[key];
+  if (canonical) return canonical;
+  return name
+    .trim()
+    .replace(/[._-]+/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word[0].toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
+export function collectGithubSkillSuggestions(repositories: GithubRepositorySkills[]): GithubSkillSuggestion[] {
+  const candidates = new Map<
+    string,
+    {
+      name: string;
+      aliases: Set<string>;
+      repositories: Map<string, GithubRepositoryReference>;
+    }
+  >();
 
   for (const repository of repositories) {
-    const createdAt = new Date(repository.createdAt).getTime();
-    if (!Number.isFinite(createdAt) || createdAt < since.getTime()) continue;
+    const repoReference = { repoFullName: repository.repoFullName, htmlUrl: repository.htmlUrl };
+    for (const rawName of [...repository.languages, ...repository.topics]) {
+      const name = rawName.trim();
+      const key = normalizeSkillName(name);
+      if (!key) continue;
 
-    for (const language of repository.languages) {
-      const normalizedLanguage = normalizeSkillName(language);
-      const sourceKey = githubSkillSourceKey(language);
-      if (!normalizedLanguage || knownSkills.has(normalizedLanguage) || knownSuggestionKeys.has(sourceKey)) continue;
-
-      knownSkills.add(normalizedLanguage);
-      knownSuggestionKeys.add(sourceKey);
-      suggestions.push({
-        language: language.trim(),
-        repoFullName: repository.repoFullName,
-        evidenceUrl: repository.htmlUrl,
-        createdAt: repository.createdAt,
-        sourceKey,
-      });
+      const candidate = candidates.get(key) ?? {
+        name: displaySkillName(name, key),
+        aliases: new Set<string>(),
+        repositories: new Map<string, GithubRepositoryReference>(),
+      };
+      candidate.aliases.add(name);
+      candidate.repositories.set(repository.repoFullName.toLowerCase(), repoReference);
+      candidates.set(key, candidate);
     }
   }
 
-  return suggestions;
+  return [...candidates.entries()]
+    .map(([key, candidate]) => ({
+      name: candidate.name,
+      sourceKey: githubSkillSourceKey(key),
+      aliases: [...candidate.aliases].sort((a, b) => a.localeCompare(b)),
+      repositories: [...candidate.repositories.values()].sort((a, b) => a.repoFullName.localeCompare(b.repoFullName)),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

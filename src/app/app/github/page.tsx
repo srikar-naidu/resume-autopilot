@@ -53,7 +53,7 @@ export default async function GithubPage() {
           <p className="mt-3 text-2xl font-semibold tabular-nums">{latest?.commitCount ?? "Omitted"}</p>
         </Card>
         <Card>
-          <CardTitle>Repos</CardTitle>
+          <CardTitle>PR repositories</CardTitle>
           <p className="mt-3 text-2xl font-semibold tabular-nums">{latest?.repositoryCount ?? 0}</p>
         </Card>
       </div>

@@ -58,12 +58,18 @@ export const mockGithubClient: GithubClient = {
       commitCount: null,
       repositoryCount: new Set(pullRequests.map((p) => p.repoFullName)).size,
       languageCounts: { TypeScript: 12, Python: 3, Go: 1 },
-      repositoryLanguages: [
+      repositorySkills: [
         {
           repoFullName: "dev-engineer/learning-rust",
           htmlUrl: "https://github.com/dev-engineer/learning-rust",
-          createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
           languages: ["Rust"],
+          topics: ["rust", "cli"],
+        },
+        {
+          repoFullName: "dev-engineer/resume-autopilot",
+          htmlUrl: "https://github.com/dev-engineer/resume-autopilot",
+          languages: ["TypeScript"],
+          topics: ["reactjs", "next.js"],
         },
       ],
       pullRequests,

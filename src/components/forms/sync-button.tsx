@@ -31,7 +31,7 @@ export function SyncGithubButton({ periodDays = 365 }: { periodDays?: number | n
               setSummary(
                 `GitHub sync completed: ${s.newMergedPrs} new merged PRs across ${s.organizationsTouched} organizations.${s.usedMock ? " (simulated data)" : ""}${s.truncated ? " Results truncated by GitHub search limits." : ""}`,
               );
-              setSkillSuggestions(s.skillSuggestionsCreated);
+              setSkillSuggestions(s.skillSuggestionsCreated + s.skillSuggestionsUpdated);
             } catch (err) {
               setError(err instanceof Error ? err.message : "Sync failed");
             }
@@ -75,7 +75,9 @@ export function SyncAndUpdateButton() {
                 setError(sync.message);
                 return;
               }
-              setSkillSuggestions(sync.summary.skillSuggestionsCreated);
+              setSkillSuggestions(
+                sync.summary.skillSuggestionsCreated + sync.summary.skillSuggestionsUpdated,
+              );
               const gen = await generateMasterAction();
               setMessage(
                 `Created version ${gen.number}. ATS ${gen.atsScore}/100.${gen.dropped.length ? ` Held out: ${gen.dropped.join(", ")}` : ""}`,

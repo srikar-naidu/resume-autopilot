@@ -1,7 +1,7 @@
 import {
   groupKeyForOwner,
   type GithubClient,
-  type GithubRepositoryLanguages,
+  type GithubRepositorySkills,
   type MergedPrRecord,
 } from "@/lib/github/types";
 
@@ -41,7 +41,7 @@ type SearchIssue = {
 };
 
 export const liveGithubClient: GithubClient = {
-  async fetchSnapshot({ periodDays, token, since }) {
+  async fetchSnapshot({ periodDays, token }) {
     if (!token) throw new Error("Missing GitHub token");
     const me = await gh<{ login: string; id: number }>(token, "/user");
     const login = me.data.login;
@@ -132,34 +132,45 @@ export const liveGithubClient: GithubClient = {
       }
     }
 
-    const ownedReposResponse = await gh<
-      { full_name: string; html_url: string; created_at: string; fork: boolean }[]
-    >(token, `/users/${encodeURIComponent(login)}/repos?type=owner&sort=created&direction=desc&per_page=100&page=1`);
-    if (ownedReposResponse.status !== 200 || !Array.isArray(ownedReposResponse.data)) {
-      throw new Error("Could not inspect your public GitHub repositories.");
+    type OwnedRepository = { full_name: string; html_url: string; topics?: string[] };
+    const ownedRepos: OwnedRepository[] = [];
+    let repositoryPage = 1;
+    while (true) {
+      const response = await gh<OwnedRepository[]>(
+        token,
+        `/users/${encodeURIComponent(login)}/repos?type=owner&sort=created&direction=desc&per_page=100&page=${repositoryPage}`,
+      );
+      if (response.status !== 200 || !Array.isArray(response.data)) {
+        throw new Error("Could not inspect your public GitHub repositories.");
+      }
+      ownedRepos.push(...response.data);
+      if (response.data.length < 100) break;
+      repositoryPage += 1;
     }
 
-    const createdSince = since ? new Date(since) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const recentOwnedRepos = ownedReposResponse.data
-      .filter((repo) => !repo.fork && new Date(repo.created_at).getTime() >= createdSince.getTime())
-      .slice(0, 15);
-    const repositoryLanguages: GithubRepositoryLanguages[] = [];
-    for (const repo of recentOwnedRepos) {
-      let languages = languagesByRepo.get(repo.full_name);
-      if (!languages) {
-        const response = await gh<Record<string, number>>(token, `/repos/${repo.full_name}/languages`);
-        if (response.status !== 200 || !response.data || typeof response.data !== "object") {
-          throw new Error(`Could not inspect languages for ${repo.full_name}.`);
-        }
-        languages = response.data;
-        languagesByRepo.set(repo.full_name, languages);
-      }
-      repositoryLanguages.push({
-        repoFullName: repo.full_name,
-        htmlUrl: repo.html_url,
-        createdAt: repo.created_at,
-        languages: Object.keys(languages),
-      });
+    const repositorySkills: GithubRepositorySkills[] = [];
+    for (let index = 0; index < ownedRepos.length; index += 10) {
+      const batch = ownedRepos.slice(index, index + 10);
+      const batchSkills = await Promise.all(
+        batch.map(async (repo) => {
+          let languages = languagesByRepo.get(repo.full_name);
+          if (!languages) {
+            const response = await gh<Record<string, number>>(token, `/repos/${repo.full_name}/languages`);
+            if (response.status !== 200 || !response.data || typeof response.data !== "object") {
+              throw new Error(`Could not inspect languages for ${repo.full_name}.`);
+            }
+            languages = response.data;
+            languagesByRepo.set(repo.full_name, languages);
+          }
+          return {
+            repoFullName: repo.full_name,
+            htmlUrl: repo.html_url,
+            languages: Object.keys(languages),
+            topics: Array.isArray(repo.topics) ? repo.topics.filter((topic) => typeof topic === "string") : [],
+          };
+        }),
+      );
+      repositorySkills.push(...batchSkills);
     }
 
     return {
@@ -170,7 +181,7 @@ export const liveGithubClient: GithubClient = {
       commitCount: null,
       repositoryCount: repos.size,
       languageCounts,
-      repositoryLanguages,
+      repositorySkills,
       pullRequests: uniq,
       truncated,
       usedMock: false,

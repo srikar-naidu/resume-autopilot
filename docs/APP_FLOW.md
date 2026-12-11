@@ -68,12 +68,11 @@ sequenceDiagram
 - Summary example: “4 new merged PRs, 2 organizations updated, 1 new repository, 3 skill suggestions added or refreshed in the inbox.”
 - Dynamic stats update. Every sync scans all public owned repositories for language and topic signals, grouping equivalent names into one unverified inbox question with links to every matching repository. Users explicitly confirm before a skill enters the career record. Signals never claim authorship or mastery, and suggestions are never auto-written into the PDF.
 
-## 6. Manual additions and inbox
+## 6. Career record additions and inbox
 
-1. User types natural language or uses a type-specific form.
-2. System returns structured `InboxItem` (type, title, org, date, description, technologies, evidence URL, suggested bullet).
-3. Actions: Accept (creates/updates entity approved), Edit then accept, Reject, Save for later (`deferred`).
-4. New skills from projects = suggestions with evidence pointers.
+1. User can add a verified career record directly from the Career page.
+2. The inbox is reserved for resume-relevant suggestions that need the user's review, such as GitHub skill checks.
+3. Actions: Accept (adds the item to the career record), Reject, or Save for later (`deferred`).
 
 ## 7. Approval before generation
 

@@ -1,46 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { resolveInboxAction, submitInboxTextAction } from "@/app/actions/inbox";
+import { useTransition } from "react";
+import { resolveInboxAction } from "@/app/actions/inbox";
 import { createManualEntityAction } from "@/app/actions/career";
 import { Button } from "@/components/ui/button";
 import { Textarea, Input, Label } from "@/components/ui/input";
 import type { EntityType } from "@prisma/client";
-
-export function InboxComposer() {
-  const [text, setText] = useState("");
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-
-  return (
-    <form
-      className="space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        start(async () => {
-          try {
-            await submitInboxTextAction(text);
-            setText("");
-          } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed");
-          }
-        });
-      }}
-    >
-      <Label htmlFor="nl">Describe the win</Label>
-      <Textarea
-        id="nl"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="I won first place at a college hackathon. We built a healthcare platform using Next.js and Supabase."
-      />
-      <Button type="submit" disabled={pending || !text.trim()}>
-        Get suggestion
-      </Button>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-    </form>
-  );
-}
 
 export function InboxActions({
   id,

@@ -4,30 +4,6 @@ import { revalidatePath } from "next/cache";
 import { ApprovalStatus, EntityType, SourceKind } from "@prisma/client";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { extractAchievementFromText } from "@/lib/ai/provider";
-
-export async function submitInboxTextAction(text: string) {
-  const user = await requireUser();
-  const extracted = await extractAchievementFromText(text);
-  const item = await prisma.inboxItem.create({
-    data: {
-      userId: user.id,
-      entityType: extracted.entityType as EntityType,
-      title: extracted.title,
-      organization: extracted.organization,
-      date: extracted.date,
-      description: extracted.description,
-      technologies: extracted.technologies,
-      evidenceUrl: extracted.evidenceUrl,
-      suggestedBullet: extracted.suggestedBullet,
-      source: SourceKind.ai_suggestion,
-      status: ApprovalStatus.pending,
-      payload: extracted,
-    },
-  });
-  revalidatePath("/app/inbox");
-  return item.id;
-}
 
 export async function resolveInboxAction(
   id: string,

@@ -148,8 +148,8 @@ export default async function LandingPage() {
               {session ? (
                 <>
                   <Button asChild size="lg" className="rounded-lg">
-                    <Link href="/app/editor">
-                      Open résumé editor
+                    <Link href="/app">
+                      Open dashboard
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </Button>

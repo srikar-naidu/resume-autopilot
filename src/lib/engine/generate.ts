@@ -7,7 +7,14 @@ import { analyzeResume } from "@/lib/ats/score";
 import { readUserFile, saveUserFile } from "@/lib/storage";
 import { defaultTemplateProfile, templateProfileSchema, type TemplateProfilePayload } from "@/lib/template/schema";
 import { openSourceLineSegments, topOrgContributions } from "@/lib/github/types";
-import { ApprovalStatus, SourceKind, VersionKind, type CareerProfile, type Prisma } from "@prisma/client";
+import {
+  ApprovalStatus,
+  EntityType,
+  SourceKind,
+  VersionKind,
+  type CareerProfile,
+  type Prisma,
+} from "@prisma/client";
 
 type Rendered = { bytes: Uint8Array; pageCount: number; text: string; limitations: string[] };
 
@@ -54,9 +61,9 @@ async function editOriginalInPlace(
   const manual = await prisma.careerEntity.findMany({
     where: {
       userId,
-      source: SourceKind.manual,
       approvalStatus: ApprovalStatus.approved,
       includeInResume: true,
+      OR: [{ source: SourceKind.manual }, { source: SourceKind.github, type: EntityType.SKILL }],
     },
     select: { type: true, title: true },
   });

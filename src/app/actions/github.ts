@@ -15,6 +15,7 @@ export async function syncGithubAction(periodDays: number | null = 365): Promise
   try {
     const summary = await runGithubSync(user.id, periodDays);
     revalidatePath("/app");
+    revalidatePath("/app/inbox");
     return { ok: true, summary };
   } catch (err) {
     const code = (err as { code?: string }).code;

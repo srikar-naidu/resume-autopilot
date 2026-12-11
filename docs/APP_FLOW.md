@@ -66,7 +66,7 @@ sequenceDiagram
 
 - Prominent **Sync GitHub** on Dashboard and GitHub page.
 - Summary example: “4 new merged PRs, 2 organizations updated, 1 new repository, 3 achievements suggested.”
-- Dynamic stats update; suggested bullets appear in inbox, not auto-written into the PDF.
+- Dynamic stats update. Languages found in newly created public repositories appear as unverified inbox questions with repository links; users explicitly confirm before a skill enters the career record. Language detection alone never claims authorship or mastery, and suggestions are never auto-written into the PDF. The initial scan considers repositories created in the previous 30 days; later scans consider repositories created since the previous sync.
 
 ## 6. Manual additions and inbox
 

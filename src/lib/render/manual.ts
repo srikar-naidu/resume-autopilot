@@ -1,7 +1,7 @@
 import type { SectionAppend } from "@/lib/render/overlay";
 import type { TemplateProfilePayload } from "@/lib/template/schema";
 
-/** Which resume section each hand-typed entity type belongs to. */
+/** Which resume section each explicitly approved entity type belongs to. */
 const SECTION_FOR_TYPE: Record<string, string> = {
   SKILL: "skills",
   PROJECT: "projects",
@@ -19,7 +19,7 @@ function headingPattern(heading: string): RegExp {
 }
 
 /**
- * Turn hand-typed career entries (Resume editor → "Add by hand") into overlay append rules.
+ * Turn explicitly approved career entries into overlay append rules.
  * Each entry is appended onto the last line of its target section — a new skill lands on the
  * Skills line, a new achievement on the final bullet, and so on. Sections the resume does not
  * have are skipped, so nothing is inserted and the original layout is always preserved.

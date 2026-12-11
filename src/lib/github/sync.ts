@@ -1,8 +1,9 @@
-import { SourceKind } from "@prisma/client";
+import { ApprovalStatus, EntityType, SourceKind } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { encryptSecret } from "@/lib/crypto";
 import { liveGithubClient } from "@/lib/github/client";
 import { mockGithubClient } from "@/lib/github/mock";
+import { findGithubSkillSuggestions } from "@/lib/github/skill-suggestions";
 import { getGithubAccessToken } from "@/lib/github/token";
 import type { GithubSyncSnapshot } from "@/lib/github/types";
 export { orgGroups } from "@/lib/github/types";
@@ -13,13 +14,15 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
   const account = await prisma.account.findFirst({
     where: { userId, provider: "github" },
   });
+  const skillScanSince = connection?.lastSyncedAt ?? new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const skillScanSinceIso = skillScanSince.toISOString();
 
   const useMock = process.env.AUTH_DEV_MODE === "true" && !account?.access_token && !connection?.encryptedToken;
 
   let snapshot: GithubSyncSnapshot;
   try {
     if (useMock) {
-      snapshot = await mockGithubClient.fetchSnapshot({ periodDays });
+      snapshot = await mockGithubClient.fetchSnapshot({ periodDays, since: skillScanSinceIso });
     } else {
       const access = await getGithubAccessToken(userId);
       if (!access.ok) {
@@ -35,7 +38,11 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
         (err as Error & { code?: string }).code = access.code;
         throw err;
       }
-      snapshot = await liveGithubClient.fetchSnapshot({ periodDays, token: access.token });
+      snapshot = await liveGithubClient.fetchSnapshot({
+        periodDays,
+        token: access.token,
+        since: skillScanSinceIso,
+      });
       await prisma.githubConnection.upsert({
         where: { userId },
         create: {
@@ -119,6 +126,49 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
     },
   });
 
+  const [careerSkills, inboxSkills] = await Promise.all([
+    prisma.careerEntity.findMany({
+      where: { userId, type: EntityType.SKILL },
+      select: { title: true },
+    }),
+    prisma.inboxItem.findMany({
+      where: { userId, entityType: EntityType.SKILL },
+      select: { title: true, sourceKey: true },
+    }),
+  ]);
+  const skillSuggestions = findGithubSkillSuggestions(
+    snapshot.repositoryLanguages,
+    skillScanSince,
+    [...careerSkills.map((skill) => skill.title), ...inboxSkills.map((skill) => skill.title)],
+    inboxSkills.map((skill) => skill.sourceKey),
+  );
+  if (skillSuggestions.length) {
+    await prisma.inboxItem.createMany({
+      data: skillSuggestions.map((suggestion) => ({
+        userId,
+        entityType: EntityType.SKILL,
+        title: suggestion.language,
+        organization: "",
+        date: suggestion.createdAt.slice(0, 10),
+        description:
+          `GitHub detected ${suggestion.language} in your new repository ${suggestion.repoFullName}. ` +
+          `Repository language data only shows that code is present; it does not prove you wrote it or learned the language. ` +
+          `Did you work with ${suggestion.language} yourself?`,
+        technologies: [suggestion.language],
+        evidenceUrl: suggestion.evidenceUrl,
+        suggestedBullet: "",
+        source: SourceKind.github,
+        sourceKey: suggestion.sourceKey,
+        status: ApprovalStatus.pending,
+        payload: {
+          kind: "github_language_observation",
+          repoFullName: suggestion.repoFullName,
+          language: suggestion.language,
+        },
+      })),
+    });
+  }
+
   // The resume's "Open source" line is derived from organization counts at generation
   // time, and there is no page space for a bullet per PR. So GitHub sync never proposes
   // an approval item per merged PR — it only refreshes the numbers. Any per-PR
@@ -153,7 +203,7 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
     newMergedPrs: newPrs,
     organizationsTouched: orgs.size,
     newRepositories: newRepos.size,
-    achievementsSuggested: 0,
+    skillSuggestionsCreated: skillSuggestions.length,
     clearedSuggestions: cleared.count,
     usedMock: snapshot.usedMock,
     truncated: snapshot.truncated,

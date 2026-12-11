@@ -52,8 +52,8 @@ export async function resolveInboxAction(
         source: item.source,
         sourceKey: item.sourceKey,
         approvalStatus: ApprovalStatus.approved,
-        verificationStatus: item.evidenceUrl ? "verified" : "unverified",
-        includeInResume: !skillSuggestion ? true : true,
+        verificationStatus: skillSuggestion ? "unverified" : item.evidenceUrl ? "verified" : "unverified",
+        includeInResume: true,
       },
     });
     if (item.technologies.length && item.entityType !== EntityType.SKILL) {
@@ -82,4 +82,5 @@ export async function resolveInboxAction(
     data: { status: status as ApprovalStatus, title: edits?.title ?? item.title, description: edits?.description ?? item.description, suggestedBullet: edits?.suggestedBullet ?? item.suggestedBullet },
   });
   revalidatePath("/app");
+  revalidatePath("/app/inbox");
 }

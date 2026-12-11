@@ -1,4 +1,9 @@
-import { groupKeyForOwner, type GithubClient, type MergedPrRecord } from "@/lib/github/types";
+import {
+  groupKeyForOwner,
+  type GithubClient,
+  type GithubRepositoryLanguages,
+  type MergedPrRecord,
+} from "@/lib/github/types";
 
 const API = "https://api.github.com";
 
@@ -36,7 +41,7 @@ type SearchIssue = {
 };
 
 export const liveGithubClient: GithubClient = {
-  async fetchSnapshot({ periodDays, token }) {
+  async fetchSnapshot({ periodDays, token, since }) {
     if (!token) throw new Error("Missing GitHub token");
     const me = await gh<{ login: string; id: number }>(token, "/user");
     const login = me.data.login;
@@ -113,16 +118,48 @@ export const liveGithubClient: GithubClient = {
     }
 
     const languageCounts: Record<string, number> = {};
+    const languagesByRepo = new Map<string, Record<string, number>>();
     const sampleRepos = [...repos].slice(0, 15);
     for (const full of sampleRepos) {
       try {
         const langs = await gh<Record<string, number>>(token, `/repos/${full}/languages`);
+        languagesByRepo.set(full, langs.data);
         for (const [lang, bytes] of Object.entries(langs.data)) {
           languageCounts[lang] = (languageCounts[lang] ?? 0) + bytes;
         }
       } catch {
         /* skip */
       }
+    }
+
+    const ownedReposResponse = await gh<
+      { full_name: string; html_url: string; created_at: string; fork: boolean }[]
+    >(token, `/users/${encodeURIComponent(login)}/repos?type=owner&sort=created&direction=desc&per_page=100&page=1`);
+    if (ownedReposResponse.status !== 200 || !Array.isArray(ownedReposResponse.data)) {
+      throw new Error("Could not inspect your public GitHub repositories.");
+    }
+
+    const createdSince = since ? new Date(since) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const recentOwnedRepos = ownedReposResponse.data
+      .filter((repo) => !repo.fork && new Date(repo.created_at).getTime() >= createdSince.getTime())
+      .slice(0, 15);
+    const repositoryLanguages: GithubRepositoryLanguages[] = [];
+    for (const repo of recentOwnedRepos) {
+      let languages = languagesByRepo.get(repo.full_name);
+      if (!languages) {
+        const response = await gh<Record<string, number>>(token, `/repos/${repo.full_name}/languages`);
+        if (response.status !== 200 || !response.data || typeof response.data !== "object") {
+          throw new Error(`Could not inspect languages for ${repo.full_name}.`);
+        }
+        languages = response.data;
+        languagesByRepo.set(repo.full_name, languages);
+      }
+      repositoryLanguages.push({
+        repoFullName: repo.full_name,
+        htmlUrl: repo.html_url,
+        createdAt: repo.created_at,
+        languages: Object.keys(languages),
+      });
     }
 
     return {
@@ -133,6 +170,7 @@ export const liveGithubClient: GithubClient = {
       commitCount: null,
       repositoryCount: repos.size,
       languageCounts,
+      repositoryLanguages,
       pullRequests: uniq,
       truncated,
       usedMock: false,

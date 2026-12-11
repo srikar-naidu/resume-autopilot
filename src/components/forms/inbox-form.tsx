@@ -42,18 +42,24 @@ export function InboxComposer() {
   );
 }
 
-export function InboxActions({ id }: { id: string }) {
+export function InboxActions({
+  id,
+  githubSkillSuggestion = false,
+}: {
+  id: string;
+  githubSkillSuggestion?: boolean;
+}) {
   const [pending, start] = useTransition();
   return (
     <div className="flex flex-wrap gap-2">
       <Button size="sm" disabled={pending} onClick={() => start(() => resolveInboxAction(id, "approved"))}>
-        Accept
+        {githubSkillSuggestion ? "Add skill to résumé" : "Accept"}
       </Button>
       <Button size="sm" variant="secondary" disabled={pending} onClick={() => start(() => resolveInboxAction(id, "deferred"))}>
-        Save for later
+        {githubSkillSuggestion ? "Decide later" : "Save for later"}
       </Button>
       <Button size="sm" variant="danger" disabled={pending} onClick={() => start(() => resolveInboxAction(id, "rejected"))}>
-        Reject
+        {githubSkillSuggestion ? "Not my skill" : "Reject"}
       </Button>
     </div>
   );

@@ -8,6 +8,13 @@ export type MergedPrRecord = {
   mergedAt: string | null;
 };
 
+export type GithubRepositoryLanguages = {
+  repoFullName: string;
+  htmlUrl: string;
+  createdAt: string;
+  languages: string[];
+};
+
 export type GithubSyncSnapshot = {
   login: string;
   githubUserId: string;
@@ -16,13 +23,14 @@ export type GithubSyncSnapshot = {
   commitCount: number | null;
   repositoryCount: number;
   languageCounts: Record<string, number>;
+  repositoryLanguages: GithubRepositoryLanguages[];
   pullRequests: MergedPrRecord[];
   truncated: boolean;
   usedMock: boolean;
 };
 
 export type GithubClient = {
-  fetchSnapshot: (opts: { periodDays: number | null; token?: string }) => Promise<GithubSyncSnapshot>;
+  fetchSnapshot: (opts: { periodDays: number | null; token?: string; since?: string }) => Promise<GithubSyncSnapshot>;
 };
 
 export function groupKeyForOwner(ownerLogin: string, ownerType: string, userLogin: string) {

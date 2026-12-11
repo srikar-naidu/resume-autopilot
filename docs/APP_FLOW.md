@@ -66,7 +66,7 @@ sequenceDiagram
 
 - Prominent **Sync GitHub** on Dashboard and GitHub page.
 - Summary example: “4 new merged PRs, 2 organizations updated, 1 new repository, 3 skill suggestions added or refreshed in the inbox.”
-- Dynamic stats update. Every sync scans all public owned repositories for language and topic signals, grouping equivalent names into one unverified inbox question with links to every matching repository. Users explicitly confirm before a skill enters the career record. Signals never claim authorship or mastery, and suggestions are never auto-written into the PDF.
+- Dynamic stats update. Every sync scans all public, non-forked owned repositories for language and topic signals, grouping equivalent names into one unverified inbox question with links to every matching repository. Users explicitly confirm before a skill enters the career record. Signals never claim authorship or mastery, and suggestions are never auto-written into the PDF.
 
 ## 6. Career record additions and inbox
 

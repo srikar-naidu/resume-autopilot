@@ -132,7 +132,7 @@ export const liveGithubClient: GithubClient = {
       }
     }
 
-    type OwnedRepository = { full_name: string; html_url: string; topics?: string[] };
+    type OwnedRepository = { full_name: string; html_url: string; fork: boolean; topics?: string[] };
     const ownedRepos: OwnedRepository[] = [];
     let repositoryPage = 1;
     while (true) {
@@ -149,8 +149,9 @@ export const liveGithubClient: GithubClient = {
     }
 
     const repositorySkills: GithubRepositorySkills[] = [];
-    for (let index = 0; index < ownedRepos.length; index += 10) {
-      const batch = ownedRepos.slice(index, index + 10);
+    const originalRepos = ownedRepos.filter((repo) => !repo.fork);
+    for (let index = 0; index < originalRepos.length; index += 10) {
+      const batch = originalRepos.slice(index, index + 10);
       const batchSkills = await Promise.all(
         batch.map(async (repo) => {
           let languages = languagesByRepo.get(repo.full_name);

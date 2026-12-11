@@ -91,6 +91,21 @@ export function filterGithubSkillsNotInResume(
   return suggestions.filter((suggestion) => !existing.has(normalizeSkillName(suggestion.name)));
 }
 
+export function findStaleGithubSkillSuggestionIds(
+  existingItems: { id: string; title: string; source: string; status: string }[],
+  currentSuggestions: GithubSkillSuggestion[],
+): string[] {
+  const currentSkills = new Set(currentSuggestions.map((suggestion) => normalizeSkillName(suggestion.name)));
+  return existingItems
+    .filter(
+      (item) =>
+        item.source === "github" &&
+        (item.status === "pending" || item.status === "deferred") &&
+        !currentSkills.has(normalizeSkillName(item.title)),
+    )
+    .map((item) => item.id);
+}
+
 function displaySkillName(name: string, key: string) {
   const canonical = SKILL_NAMES[key];
   if (canonical) return canonical;

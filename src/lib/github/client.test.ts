@@ -17,6 +17,7 @@ describe("live GitHub repository scan", () => {
     const repositories = Array.from({ length: 101 }, (_, index) => ({
       full_name: `dev/project-${index}`,
       html_url: `https://github.com/dev/project-${index}`,
+      fork: index === 50,
       topics: index === 100 ? ["react.js"] : [],
     }));
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
@@ -39,13 +40,14 @@ describe("live GitHub repository scan", () => {
     const snapshot = await liveGithubClient.fetchSnapshot({ periodDays: null, token: "test-token" });
     const requestUrls = mockFetch.mock.calls.map(([input]) => new URL(String(input)));
 
-    expect(snapshot.repositorySkills).toHaveLength(101);
-    expect(snapshot.repositorySkills[100]).toEqual({
+    expect(snapshot.repositorySkills).toHaveLength(100);
+    expect(snapshot.repositorySkills[99]).toEqual({
       repoFullName: "dev/project-100",
       htmlUrl: "https://github.com/dev/project-100",
       languages: ["JavaScript", "TypeScript"],
       topics: ["react.js"],
     });
+    expect(requestUrls.some((url) => url.pathname === "/repos/dev/project-50/languages")).toBe(false);
     expect(requestUrls.filter((url) => url.pathname === "/users/dev/repos").map((url) => url.searchParams.get("page"))).toEqual([
       "1",
       "2",

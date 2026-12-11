@@ -6,6 +6,7 @@ import { mockGithubClient } from "@/lib/github/mock";
 import {
   collectGithubSkillSuggestions,
   filterGithubSkillsNotInResume,
+  findStaleGithubSkillSuggestionIds,
   githubSkillSourceKey,
   normalizeSkillName,
 } from "@/lib/github/skill-suggestions";
@@ -146,6 +147,7 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
     collectGithubSkillSuggestions(snapshot.repositorySkills),
     careerSkills.map((skill) => skill.title),
   );
+  const staleSuggestionIds = findStaleGithubSkillSuggestionIds(inboxSkills, suggestions);
   const suggestionsToCreate: typeof suggestions = [];
   const suggestionsToUpdate: { id: string; suggestion: (typeof suggestions)[number] }[] = [];
 
@@ -191,6 +193,11 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
       }),
     ),
   );
+  if (staleSuggestionIds.length) {
+    await prisma.inboxItem.deleteMany({
+      where: { userId, id: { in: staleSuggestionIds } },
+    });
+  }
   if (suggestionsToCreate.length) {
     await prisma.inboxItem.createMany({
       data: suggestionsToCreate.map((suggestion) => ({
@@ -242,6 +249,7 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
     newRepositories: newRepos.size,
     skillSuggestionsCreated: suggestionsToCreate.length,
     skillSuggestionsUpdated: suggestionsToUpdate.length,
+    staleSkillSuggestionsCleared: staleSuggestionIds.length,
     clearedSuggestions: cleared.count,
     usedMock: snapshot.usedMock,
     truncated: snapshot.truncated,

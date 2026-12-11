@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   collectGithubSkillSuggestions,
   filterGithubSkillsNotInResume,
+  findStaleGithubSkillSuggestionIds,
   githubSkillSourceKey,
   normalizeSkillName,
 } from "@/lib/github/skill-suggestions";
@@ -52,5 +53,21 @@ describe("GitHub skill suggestions", () => {
     const suggestions = filterGithubSkillsNotInResume(collectGithubSkillSuggestions(repositories), ["React.js"]);
 
     expect(suggestions.some((suggestion) => suggestion.name === "React")).toBe(false);
+  });
+
+  it("clears unreviewed GitHub skills no longer present in the eligible repositories", () => {
+    const suggestions = collectGithubSkillSuggestions(repositories);
+    const staleIds = findStaleGithubSkillSuggestionIds(
+      [
+        { id: "fork-only", title: "Rust", source: "github", status: "pending" },
+        { id: "deferred-fork-only", title: "Kotlin", source: "github", status: "deferred" },
+        { id: "still-present", title: "React JS", source: "github", status: "pending" },
+        { id: "already-reviewed", title: "Rust", source: "github", status: "rejected" },
+        { id: "other-source", title: "Rust", source: "ai_suggestion", status: "pending" },
+      ],
+      suggestions,
+    );
+
+    expect(staleIds).toEqual(["fork-only", "deferred-fork-only"]);
   });
 });

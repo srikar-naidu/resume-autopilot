@@ -38,7 +38,7 @@ export function NavLinks({
       className={cn(
         desktop
           ? "mt-2 flex flex-col gap-1"
-          : "sticky top-16 z-30 flex items-center gap-1 overflow-x-auto border-b border-border bg-bg px-3 py-2 [scrollbar-width:none]",
+          : "sticky top-16 z-30 flex items-center gap-1 overflow-x-auto border-b border-border bg-bg px-3 py-2 [scrollbar-width:none] lg:hidden",
       )}
     >
       {NAV.map(({ href, label, icon: Icon }) => {

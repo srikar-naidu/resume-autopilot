@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   collectGithubSkillSuggestions,
+  classifyGithubSkillCategory,
   filterInboxItemsNotAlreadyOnResume,
   filterGithubSkillsNotInResume,
   findStaleGithubSkillSuggestionIds,
@@ -33,6 +34,15 @@ describe("GitHub skill suggestions", () => {
     expect(normalizeSkillName("Node.js")).toBe("nodejs");
     expect(normalizeSkillName("Type Script")).toBe("typescript");
     expect(normalizeSkillName(".NET")).toBe("dotnet");
+  });
+
+  it("classifies detected skills into résumé sections", () => {
+    expect(classifyGithubSkillCategory("Python", "language")).toBe("Languages");
+    expect(classifyGithubSkillCategory("React.js")).toBe("Frameworks");
+    expect(classifyGithubSkillCategory("large-language-models")).toBe("LLM & GenAI");
+    expect(classifyGithubSkillCategory("LangChain")).toBe("LLM & GenAI");
+    expect(classifyGithubSkillCategory("retrieval-augmented-generation")).toBe("RAG techniques");
+    expect(classifyGithubSkillCategory("PostgreSQL")).toBe("Databases");
   });
 
   it("groups signals across all repositories into one canonical skill with all evidence", () => {

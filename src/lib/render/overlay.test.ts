@@ -32,6 +32,18 @@ async function pageWithSections() {
   return doc.save();
 }
 
+async function pageWithCategorizedSkills() {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([612, 792]);
+  const font = await doc.embedFont(StandardFonts.TimesRoman);
+  page.drawText("SKILLS", { x: 48, y: 720, size: 11, font });
+  page.drawText("Languages: Python · TypeScript", { x: 48, y: 704, size: 10, font });
+  page.drawText("Frameworks: React", { x: 48, y: 688, size: 10, font });
+  page.drawText("ACHIEVEMENTS", { x: 48, y: 664, size: 11, font });
+  page.drawText("• 1st Place: NOVATHON", { x: 48, y: 648, size: 10, font });
+  return doc.save();
+}
+
 describe("overlay render", () => {
   it("replaces a matched line while keeping the document one page", async () => {
     const original = await onePageWith("• Open source: 52 merged PRs to CoderCops and 3 merged PRs to Kestra");
@@ -106,5 +118,38 @@ describe("overlay section append", () => {
 
     expect(result.rewritten).toEqual([]);
     expect(result.text).not.toContain("Rust");
+  });
+
+  it("appends a skill to its matching category without changing other lines", async () => {
+    const original = await pageWithCategorizedSkills();
+    const result = await overlayResumePdf(original, [], [
+      {
+        heading: /^\s*skills\s*$/i,
+        lineMatch: /^\s*languages\s*:/i,
+        sectionEndings: [/^\s*achievements\s*$/i],
+        segments: [{ text: ", Rust" }],
+        fallbackSegments: [{ text: " · Languages: Rust" }],
+      },
+    ]);
+
+    expect(result.rewritten).toEqual(["Languages: Python · TypeScript, Rust"]);
+    expect(result.text).toContain("Frameworks: React");
+    expect(result.text).toContain("• 1st Place: NOVATHON");
+  });
+
+  it("adds a labeled category to the Skills line when no matching category exists", async () => {
+    const original = await pageWithSections();
+    const result = await overlayResumePdf(original, [], [
+      {
+        heading: /^\s*skills\s*$/i,
+        lineMatch: /^\s*llm\s*&\s*genai\s*:/i,
+        sectionEndings: [/^\s*achievements\s*$/i],
+        segments: [{ text: ", LangChain" }],
+        fallbackSegments: [{ text: " · LLM & GenAI: LangChain" }],
+      },
+    ]);
+
+    expect(result.rewritten).toEqual(["Python · TypeScript · LLM & GenAI: LangChain"]);
+    expect(result.text).toContain("• 1st Place: NOVATHON");
   });
 });

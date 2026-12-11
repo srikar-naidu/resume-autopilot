@@ -72,7 +72,9 @@ sequenceDiagram
 
 1. User can add a verified career record directly from the Career page.
 2. The inbox is reserved for resume-relevant suggestions that need the user's review, such as GitHub skill checks.
-3. Actions: Accept (adds the item to the career record), Reject, or Save for later (`deferred`).
+3. GitHub skill suggestions show the proposed Skills category (Languages, Frameworks, LLM & GenAI, RAG techniques, Databases, Cloud & DevOps, Tools, or Other skills).
+4. Adding a GitHub skill approves it and creates a new overlay-only version from the uploaded résumé; it does not reconstruct the document. On success, the user is sent to Preview. If the original cannot be overlaid or the skill cannot be placed, the item remains available and an error is shown. Added text uses the current Times overlay styling; exact embedded-font matching is not guaranteed.
+5. Other inbox actions: Accept (adds the item to the career record), Reject, or Save for later (`deferred`).
 
 ## 7. Approval before generation
 

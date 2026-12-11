@@ -8,6 +8,10 @@ import { readUserFile, saveUserFile } from "@/lib/storage";
 import { defaultTemplateProfile, templateProfileSchema, type TemplateProfilePayload } from "@/lib/template/schema";
 import { openSourceLineSegments, topOrgContributions } from "@/lib/github/types";
 import {
+  classifyGithubSkillCategory,
+  getSkillCategoryFromMetadata,
+} from "@/lib/github/skill-suggestions";
+import {
   ApprovalStatus,
   EntityType,
   SourceKind,
@@ -16,11 +20,16 @@ import {
   type Prisma,
 } from "@prisma/client";
 
-type Rendered = { bytes: Uint8Array; pageCount: number; text: string; limitations: string[] };
+type Rendered = {
+  bytes: Uint8Array;
+  pageCount: number;
+  text: string;
+  limitations: string[];
+  rewritten?: string[];
+};
 
 /**
- * Prefer editing the user's uploaded resume *in place* — its layout, fonts and
- * sections survive untouched and only the GitHub open-source line is refreshed.
+ * Prefer editing the user's uploaded résumé in place, preserving its layout and sections.
  * Falls back to a full reconstruction when no usable original exists.
  */
 async function renderResume(
@@ -37,6 +46,7 @@ async function renderResume(
 async function editOriginalInPlace(
   userId: string,
   template: TemplateProfilePayload,
+  requireOverlay = false,
 ): Promise<Rendered | null> {
   const original = await prisma.resumeDocument.findFirst({
     where: { userId, kind: "original" },
@@ -48,9 +58,13 @@ async function editOriginalInPlace(
   try {
     originalBytes = await readUserFile(original.storagePath, userId);
   } catch {
+    if (requireOverlay) throw new Error("The original résumé could not be read. Re-upload it and try again.");
     return null;
   }
-  if (originalBytes.length === 0) return null; // pre-fix uploads were saved 0 bytes
+  if (originalBytes.length === 0) {
+    if (requireOverlay) throw new Error("The original résumé file is empty. Re-upload it and try again.");
+    return null;
+  }
 
   const prs = await prisma.mergedPullRequest.findMany({
     where: { userId },
@@ -65,19 +79,44 @@ async function editOriginalInPlace(
       includeInResume: true,
       OR: [{ source: SourceKind.manual }, { source: SourceKind.github, type: EntityType.SKILL }],
     },
-    select: { type: true, title: true },
+    select: { type: true, title: true, source: true, metadata: true },
   });
-  const appends = buildManualAppends(template, manual);
+  const appends = buildManualAppends(
+    template,
+    manual.map((entity) => ({
+      type: entity.type,
+      title: entity.title,
+      skillCategory:
+        getSkillCategoryFromMetadata(entity.metadata) ??
+        (entity.source === SourceKind.github && entity.type === EntityType.SKILL
+          ? classifyGithubSkillCategory(entity.title)
+          : undefined),
+    })),
+  );
 
   const rewrites: LineRewrite[] = [
     { match: /^[•\-*]\s*open source:/i, replace: () => (openSource.length ? openSource : null) },
   ];
 
   try {
-    const { bytes, pageCount, text } = await overlayResumePdf(originalBytes, rewrites, appends);
-    if (pageCount !== 1) return null;
-    return { bytes, pageCount, text, limitations: ["ORIGINAL_RESUME_EDITED"] };
-  } catch {
+    const result = await overlayResumePdf(originalBytes, rewrites, appends);
+    if (result.pageCount !== 1) {
+      if (requireOverlay) throw new Error("The overlay could not preserve the résumé's one-page layout.");
+      return null;
+    }
+    return {
+      bytes: result.bytes,
+      pageCount: result.pageCount,
+      text: result.text,
+      rewritten: result.rewritten,
+      limitations: ["ORIGINAL_RESUME_EDITED"],
+    };
+  } catch (error) {
+    if (requireOverlay) {
+      throw new Error(
+        error instanceof Error ? `The original résumé could not be overlaid: ${error.message}` : "The original résumé could not be overlaid.",
+      );
+    }
     return null;
   }
 }
@@ -87,6 +126,8 @@ export async function generateResumeVersion(opts: {
   kind?: VersionKind;
   jobTargetId?: string;
   jobKeywords?: string[];
+  overlayOnly?: boolean;
+  overlayExpectedText?: string;
 }) {
   const profile = await prisma.careerProfile.findUnique({ where: { userId: opts.userId } });
   if (!profile) throw new Error("Confirm a career record before generating a resume.");
@@ -99,7 +140,14 @@ export async function generateResumeVersion(opts: {
   const ranked = rankEntities(entities, profile.targetRole);
   const fit = planOnePageFit(ranked, 14);
 
-  const rendered = await renderResume(opts.userId, profile, template, fit.keep);
+  const rendered = opts.overlayOnly
+    ? await editOriginalInPlace(opts.userId, template, true)
+    : await renderResume(opts.userId, profile, template, fit.keep);
+  if (!rendered) throw new Error("An overlay-only version requires a usable original résumé PDF.");
+  const expectedOverlayText = opts.overlayExpectedText?.toLowerCase();
+  if (expectedOverlayText && !rendered.rewritten?.some((line) => line.toLowerCase().includes(expectedOverlayText))) {
+    throw new Error("The skill could not be placed in a matching Skills section in your résumé.");
+  }
 
   const validation = await validatePdf(rendered.bytes, profile.fullName);
   if (!validation.ok) {

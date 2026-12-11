@@ -180,6 +180,7 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
     sourceKey: suggestion.sourceKey,
     payload: {
       kind: "github_skill_signal",
+      category: suggestion.category,
       aliases: suggestion.aliases,
       repositories: suggestion.repositories,
     },

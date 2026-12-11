@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { ApprovalStatus, EntityType, SourceKind } from "@prisma/client";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import { getGithubSkillCategory } from "@/lib/github/skill-suggestions";
+import { generateResumeVersion } from "@/lib/engine/generate";
 
 export async function resolveInboxAction(
   id: string,
@@ -13,10 +15,12 @@ export async function resolveInboxAction(
   const user = await requireUser();
   const item = await prisma.inboxItem.findFirst({ where: { id, userId: user.id } });
   if (!item) throw new Error("Inbox item not found.");
+  const githubSkillSuggestion = item.source === SourceKind.github && item.entityType === EntityType.SKILL;
+  let createdEntityId: string | undefined;
 
   if (status === "approved") {
     const skillSuggestion = item.entityType === EntityType.SKILL;
-    await prisma.careerEntity.create({
+    const careerEntity = await prisma.careerEntity.create({
       data: {
         userId: user.id,
         type: item.entityType,
@@ -30,8 +34,12 @@ export async function resolveInboxAction(
         approvalStatus: ApprovalStatus.approved,
         verificationStatus: skillSuggestion ? "unverified" : item.evidenceUrl ? "verified" : "unverified",
         includeInResume: true,
+        metadata: githubSkillSuggestion
+          ? { skillCategory: getGithubSkillCategory(item.payload, item.title) }
+          : undefined,
       },
     });
+    createdEntityId = careerEntity.id;
     if (item.technologies.length && item.entityType !== EntityType.SKILL) {
       for (const tech of item.technologies) {
         const sourceKey = `skill-suggest:${tech.toLowerCase()}`;
@@ -57,6 +65,28 @@ export async function resolveInboxAction(
     where: { id },
     data: { status: status as ApprovalStatus, title: edits?.title ?? item.title, description: edits?.description ?? item.description, suggestedBullet: edits?.suggestedBullet ?? item.suggestedBullet },
   });
+
+  if (status === "approved" && githubSkillSuggestion) {
+    try {
+      await generateResumeVersion({
+        userId: user.id,
+        overlayOnly: true,
+        overlayExpectedText: item.title,
+      });
+    } catch (error) {
+      if (createdEntityId) {
+        await prisma.$transaction([
+          prisma.careerEntity.delete({ where: { id: createdEntityId } }),
+          prisma.inboxItem.update({ where: { id }, data: { status: item.status } }),
+        ]);
+      }
+      throw new Error(
+        error instanceof Error ? `Could not apply the skill overlay: ${error.message}` : "Could not apply the skill overlay.",
+      );
+    }
+  }
+
   revalidatePath("/app");
   revalidatePath("/app/inbox");
+  if (status === "approved" && githubSkillSuggestion) return { redirectTo: "/app/preview" };
 }

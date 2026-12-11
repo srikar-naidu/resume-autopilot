@@ -1,6 +1,7 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { resolveInboxAction } from "@/app/actions/inbox";
 import { createManualEntityAction } from "@/app/actions/career";
 import { Button } from "@/components/ui/button";
@@ -14,19 +15,45 @@ export function InboxActions({
   id: string;
   githubSkillSuggestion?: boolean;
 }) {
+  const router = useRouter();
   const [pending, start] = useTransition();
+  const [resolving, setResolving] = useState<"approved" | "rejected" | "deferred" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function resolve(status: "approved" | "rejected" | "deferred") {
+    start(async () => {
+      setResolving(status);
+      setError(null);
+      try {
+        const result = await resolveInboxAction(id, status);
+        if (result && "redirectTo" in result) router.push(result.redirectTo);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not update this inbox item.");
+      } finally {
+        setResolving(null);
+      }
+    });
+  }
+
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button size="sm" disabled={pending} onClick={() => start(() => resolveInboxAction(id, "approved"))}>
-        {githubSkillSuggestion ? "Add skill to résumé" : "Accept"}
-      </Button>
-      <Button size="sm" variant="secondary" disabled={pending} onClick={() => start(() => resolveInboxAction(id, "deferred"))}>
-        {githubSkillSuggestion ? "Decide later" : "Save for later"}
-      </Button>
-      <Button size="sm" variant="danger" disabled={pending} onClick={() => start(() => resolveInboxAction(id, "rejected"))}>
-        {githubSkillSuggestion ? "Not my skill" : "Reject"}
-      </Button>
-    </div>
+    <>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={pending} onClick={() => resolve("approved")}>
+          {pending && resolving === "approved" && githubSkillSuggestion
+            ? "Adding…"
+            : githubSkillSuggestion
+              ? "Add skill to résumé"
+              : "Accept"}
+        </Button>
+        <Button size="sm" variant="secondary" disabled={pending} onClick={() => resolve("deferred")}>
+          {githubSkillSuggestion ? "Decide later" : "Save for later"}
+        </Button>
+        <Button size="sm" variant="danger" disabled={pending} onClick={() => resolve("rejected")}>
+          {githubSkillSuggestion ? "Not my skill" : "Reject"}
+        </Button>
+      </div>
+      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+    </>
   );
 }
 

@@ -28,4 +28,16 @@ describe("buildManualAppends", () => {
     ]);
     expect(appends).toEqual([]);
   });
+
+  it("targets a skill's existing category and labels it when the category is absent", () => {
+    const appends = buildManualAppends(template, [
+      { type: "SKILL", title: "Rust", skillCategory: "Languages" },
+      { type: "SKILL", title: "LangChain", skillCategory: "LLM & GenAI" },
+    ]);
+
+    expect(appends).toHaveLength(2);
+    expect(appends[0].lineMatch?.test("Languages: Python, TypeScript")).toBe(true);
+    expect(appends[0].segments).toEqual([{ text: ", Rust" }]);
+    expect(appends[1].fallbackSegments).toEqual([{ text: " · LLM & GenAI: LangChain" }]);
+  });
 });

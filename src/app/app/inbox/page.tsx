@@ -5,7 +5,10 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InboxActions } from "@/components/forms/inbox-form";
-import { filterInboxItemsNotAlreadyOnResume } from "@/lib/github/skill-suggestions";
+import {
+  filterInboxItemsNotAlreadyOnResume,
+  getGithubSkillCategory,
+} from "@/lib/github/skill-suggestions";
 
 type RepositoryEvidence = { repoFullName: string; htmlUrl: string };
 
@@ -41,6 +44,8 @@ export default async function InboxPage() {
       <h1 className="animate-fade-up text-2xl font-semibold tracking-tight">Achievements inbox</h1>
       {visibleItems.map((item) => {
         const githubSkillSuggestion = item.source === "github" && item.entityType === "SKILL";
+        const skillSuggestion = item.entityType === "SKILL";
+        const skillCategory = skillSuggestion ? getGithubSkillCategory(item.payload, item.title) : null;
         const repositoryEvidence = githubSkillSuggestion ? getRepositoryEvidence(item.payload) : [];
         return (
           <Card key={item.id}>
@@ -52,6 +57,11 @@ export default async function InboxPage() {
             </div>
             <p className="mt-2 text-sm font-semibold">{item.title}</p>
             <p className="text-sm text-muted">{item.description}</p>
+            {skillCategory ? (
+              <p className="mt-2 text-sm">
+                Will be added under <span className="font-semibold">{skillCategory}</span> in your résumé&apos;s Skills section.
+              </p>
+            ) : null}
             {githubSkillSuggestion ? (
               <p className="mt-2 text-xs leading-relaxed text-muted">
                 Language and topic signals cannot prove who wrote the code or whether you used the skill yourself. AI-generated

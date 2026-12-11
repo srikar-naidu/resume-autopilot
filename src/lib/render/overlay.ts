@@ -22,7 +22,13 @@ export type LineRewrite = {
 export type SectionAppend = {
   /** Matches the section heading line (built anchored, e.g. `^\s*Skills\s*$`). */
   heading: RegExp;
-  /** Text drawn right after the section heading's content line, on the same baseline. */
+  /** Optional content-line match for a category inside the section. */
+  lineMatch?: RegExp;
+  /** Other section headings used to keep category matching inside this section. */
+  sectionEndings?: RegExp[];
+  /** Used when a category line is not present; defaults to `segments`. */
+  fallbackSegments?: LineSegment[];
+  /** Text drawn on the matched content line, or directly beneath the section heading. */
   segments: LineSegment[];
 };
 
@@ -37,9 +43,9 @@ function segmentText(value: string | LineSegment[]): string {
 }
 
 /**
- * Edit the user's original PDF *in place*. Everything — layout, fonts, sections —
- * is preserved; only the lines matched by `rewrites` are covered with a white patch
- * and re-drawn at the same x/baseline/size using Times (matching the resume's serif font).
+ * Edit the user's original PDF *in place*. Unchanged content and layout are preserved;
+ * edited lines are covered with a white patch and re-drawn at the same x/baseline using
+ * the current Times overlay styling.
  *
  * Returns the rewritten bytes plus the resulting plain text (so the ATS scorer sees the
  * updated line instead of the stale one).
@@ -79,7 +85,9 @@ export async function overlayResumePdf(
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       const rule = rewrites.find((rw) => rw.match.test(line.text));
-      const extra = (appendTargets.get(i) ?? []).flatMap((ai) => appends[ai].segments);
+      const extra = (appendTargets.get(i) ?? []).flatMap(({ appendIndex, fallback }) =>
+        fallback ? (appends[appendIndex].fallbackSegments ?? appends[appendIndex].segments) : appends[appendIndex].segments,
+      );
 
       const segments: LineSegment[] = [];
       if (rule) {
@@ -120,7 +128,15 @@ export async function overlayResumePdf(
       const rule = rewrites.find((rw) => rw.match.test(line));
       const next = rule?.replace(line) ?? null;
       const out = (next && segmentText(next)) || line;
-      const extra = (appendText.get(i) ?? []).map((ai) => segmentText(appends[ai].segments)).join("");
+      const extra = (appendText.get(i) ?? [])
+        .map(({ appendIndex, fallback }) =>
+          segmentText(
+            fallback
+              ? (appends[appendIndex].fallbackSegments ?? appends[appendIndex].segments)
+              : appends[appendIndex].segments,
+          ),
+        )
+        .join("");
       return extra ? out + extra : out;
     })
     .join("\n");
@@ -161,15 +177,40 @@ function fitSegments(regular: PDFFont, bold: PDFFont, segments: LineSegment[], s
  * sections' headings are never mistaken for content. A heading with no line below it yields
  * no target, so the rule is quietly skipped.
  */
-function resolveAppendTargets(texts: string[], appends: SectionAppend[]): Map<number, number[]> {
-  const targets = new Map<number, number[]>();
+function resolveAppendTargets(
+  texts: string[],
+  appends: SectionAppend[],
+): Map<number, { appendIndex: number; fallback: boolean }[]> {
+  const targets = new Map<number, { appendIndex: number; fallback: boolean }[]>();
   if (!appends.length) return targets;
-  for (let i = 0; i < texts.length - 1; i++) {
-    const ruleIndex = appends.findIndex((a) => a.heading.test(texts[i]));
-    if (ruleIndex < 0) continue;
-    const arr = targets.get(i + 1) ?? [];
-    arr.push(ruleIndex);
-    targets.set(i + 1, arr);
+  for (let headingIndex = 0; headingIndex < texts.length - 1; headingIndex++) {
+    for (let appendIndex = 0; appendIndex < appends.length; appendIndex++) {
+      const append = appends[appendIndex];
+      if (!append.heading.test(texts[headingIndex])) continue;
+
+      let sectionEnd = texts.length;
+      for (let i = headingIndex + 1; i < texts.length; i++) {
+        if (append.sectionEndings?.some((heading) => heading.test(texts[i]))) {
+          sectionEnd = i;
+          break;
+        }
+      }
+
+      let targetIndex = headingIndex + 1;
+      let fallback = false;
+      if (append.lineMatch) {
+        const categoryIndex = texts.findIndex(
+          (line, index) => index > headingIndex && index < sectionEnd && append.lineMatch?.test(line),
+        );
+        if (categoryIndex >= 0) targetIndex = categoryIndex;
+        else fallback = true;
+      }
+      if (targetIndex >= sectionEnd) continue;
+
+      const entries = targets.get(targetIndex) ?? [];
+      entries.push({ appendIndex, fallback });
+      targets.set(targetIndex, entries);
+    }
   }
   return targets;
 }

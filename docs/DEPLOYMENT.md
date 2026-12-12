@@ -43,7 +43,7 @@ Set `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` in Vercel. When adding a custom do
    | `AUTH_URL` | `https://YOUR-DEPLOYMENT-DOMAIN` |
    | `AUTH_GITHUB_ID` | GitHub OAuth client ID |
    | `AUTH_GITHUB_SECRET` | GitHub OAuth client secret |
-   | `TOKEN_ENCRYPTION_KEY` | A different random 32-byte key, base64-encoded |
+   | `TOKEN_ENCRYPTION_KEY` | The existing key for this database, or a new random 32-byte key if the database has no encrypted GitHub tokens |
    | `AUTH_DEV_MODE` | `false` |
 
    Generate each random value independently with Node:
@@ -52,7 +52,7 @@ Set `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` in Vercel. When adding a custom do
    node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
    ```
 
-   Use one output for `AUTH_SECRET` and a separate output for `TOKEN_ENCRYPTION_KEY`. Never commit either value. Set `GROQ_API_KEY` only if you want optional AI-assisted extraction.
+   Use one output for `AUTH_SECRET`. If this is a fresh database, use a separate output for `TOKEN_ENCRYPTION_KEY`; if reusing a database with GitHub connections, use the same encryption key that was used to store those tokens or users will need to reconnect GitHub. Never commit either value. Set `GROQ_API_KEY` only if you want optional AI-assisted extraction.
 
 4. Deploy. Visit `/api/health`; it should return `{"ok":true,"service":"resume-autopilot"}`.
 5. Sign in with GitHub, upload a small test résumé, generate a version, and confirm the original/generated files load from Preview. Also verify GitHub sync and sign-out.

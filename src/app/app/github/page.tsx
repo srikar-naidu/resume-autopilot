@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SyncGithubButton } from "@/components/forms/sync-button";
 import { formatDate } from "@/lib/utils";
+import { isDevelopmentAuthEnabled } from "@/lib/auth-mode";
 
 export default async function GithubPage() {
   const user = await requireUser();
@@ -19,7 +20,7 @@ export default async function GithubPage() {
   ]);
   const groups = orgGroups(prs);
   const latest = stats[0];
-  const mock = process.env.AUTH_DEV_MODE === "true" && !account;
+  const mock = isDevelopmentAuthEnabled() && !account;
 
   return (
     <div className="space-y-8">

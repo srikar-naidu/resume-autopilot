@@ -3,13 +3,15 @@ import { createCipheriv, createDecipheriv, randomBytes } from "crypto";
 function key(): Buffer {
   const raw = process.env.TOKEN_ENCRYPTION_KEY || "";
   if (!raw) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("TOKEN_ENCRYPTION_KEY must be configured in production.");
+    }
     return Buffer.from("dev-only-token-encryption-key!!");
   }
-  try {
-    const buf = Buffer.from(raw, "base64");
-    if (buf.length === 32) return buf;
-  } catch {
-    /* fall through */
+  const buf = Buffer.from(raw, "base64");
+  if (buf.length === 32 && buf.toString("base64").replace(/=+$/, "") === raw.replace(/=+$/, "")) return buf;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("TOKEN_ENCRYPTION_KEY must be a base64-encoded 32-byte key.");
   }
   return Buffer.from(raw.padEnd(32, "0").slice(0, 32));
 }

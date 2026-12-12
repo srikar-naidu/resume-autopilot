@@ -3,13 +3,14 @@ import GitHub from "next-auth/providers/github";
 import Credentials from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/db";
+import authConfig from "@/auth.config";
+import { isDevelopmentAuthEnabled } from "@/lib/auth-mode";
 
-const devMode = process.env.AUTH_DEV_MODE === "true";
+const devMode = isDevelopmentAuthEnabled();
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  ...authConfig,
   adapter: PrismaAdapter(prisma),
-  trustHost: true,
-  session: { strategy: "jwt" },
   providers: [
     ...(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET
       ? [
@@ -68,23 +69,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           scope: account.scope ?? undefined,
         },
       });
-    },
-  },
-  callbacks: {
-    jwt({ token, user, account }) {
-      if (user) token.sub = user.id;
-      if (account?.provider === "github" && account.access_token) {
-        token.githubLinked = true;
-      }
-      return token;
-    },
-    session({ session, token }) {
-      if (session.user && token.sub) session.user.id = token.sub;
-      return session;
-    },
-    authorized({ auth, request }) {
-      if (request.nextUrl.pathname.startsWith("/app")) return !!auth;
-      return true;
     },
   },
 });

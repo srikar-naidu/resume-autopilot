@@ -11,6 +11,7 @@ import {
   normalizeSkillName,
 } from "@/lib/github/skill-suggestions";
 import { getGithubAccessToken } from "@/lib/github/token";
+import { isDevelopmentAuthEnabled } from "@/lib/auth-mode";
 import type { GithubSyncSnapshot } from "@/lib/github/types";
 export { orgGroups } from "@/lib/github/types";
 
@@ -20,7 +21,7 @@ export async function runGithubSync(userId: string, periodDays: number | null = 
   const account = await prisma.account.findFirst({
     where: { userId, provider: "github" },
   });
-  const useMock = process.env.AUTH_DEV_MODE === "true" && !account?.access_token && !connection?.encryptedToken;
+  const useMock = isDevelopmentAuthEnabled() && !account?.access_token && !connection?.encryptedToken;
 
   let snapshot: GithubSyncSnapshot;
   try {

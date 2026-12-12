@@ -17,6 +17,7 @@ Product and engineering specs live in [`docs/`](./docs).
 - [How it works](#how-it-works)
 - [Project structure](#project-structure)
 - [Getting started](#getting-started)
+- [Production deployment](#production-deployment)
 - [Environment variables](#environment-variables)
 - [Database](#database)
 - [npm scripts](#npm-scripts)
@@ -59,7 +60,7 @@ These are invariants, not suggestions. Do not regress them.
 | --- | --- |
 | Onboarding | Drag-and-drop PDF/DOCX upload, extraction preview, per-field review, confirm-to-record |
 | Career record | Fixed profile fields + entity list with source/verification badges, include/exclude toggle, delete, manual add |
-| Achievement inbox | Natural-language capture, suggested bullet, accept / save for later / reject |
+| Achievement inbox | Review resume-relevant GitHub skill suggestions; accept / save for later / reject |
 | GitHub | OAuth connect (or labeled dev-mode mock), sync runs, merged PRs grouped by organization, distinct stats |
 | Editor | Template profile summary, choose which approved entities appear on the page |
 | Preview | Side-by-side original upload vs. current generated PDF |
@@ -71,7 +72,7 @@ These are invariants, not suggestions. Do not regress them.
 
 - **Framework:** Next.js 15 (App Router), React 19, TypeScript `strict`
 - **Styling:** Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline`), dark-first glass design system
-- **Data:** PostgreSQL + Prisma ORM (Supabase)
+- **Data:** PostgreSQL + Prisma ORM and private file storage (Supabase)
 - **Auth:** Auth.js v5 (`next-auth` beta) with the Prisma adapter — GitHub OAuth + a dev-mode Credentials provider
 - **PDF:** `pdf-lib` for generation (Times core-font mapping with a `PDF_ENGINE_FALLBACK` limitation code), `unpdf` for PDF text extraction
 - **Documents:** `mammoth` (DOCX), `jszip`
@@ -141,7 +142,8 @@ src/
     crypto.ts          # AES-256-GCM for GitHub tokens
     db.ts              # Prisma client singleton
     session.ts         # requireUser()
-    storage.ts         # Per-user file storage with path guards
+    storage.ts         # Local development + private Supabase Storage with user path guards
+  auth.config.ts       # Edge-safe Auth.js config shared with middleware
 prisma/schema.prisma   # Database schema
 supabase/migrations/   # Init SQL for the Supabase SQL editor
 docs/                  # PRD, TRD, MEMORY, APP_FLOW, DESIGN, RESUME_ENGINE, GITHUB_INTEGRATION, TESTING, IMPLEMENTATION_PLAN, TRACKER
@@ -168,13 +170,13 @@ npm install
 cp .env.example .env
 ```
 
-At minimum, set `AUTH_SECRET` (any long random string, e.g. `openssl rand -base64 32`) and a `DATABASE_URL`.
+At minimum, set `AUTH_SECRET`, `DATABASE_URL`, and `DIRECT_URL`.
 
 ### 3. Set up the database
 
 Open your Supabase project → **SQL Editor → New query**, paste the contents of [`supabase/migrations/0001_init.sql`](./supabase/migrations/0001_init.sql), and click **Run**. This creates every table, enum, index and foreign key the app uses. The script is idempotent, so it is safe to run more than once.
 
-Then let the app connect: open **Project Settings → Database → Connection string**, pick the **Session pooler** URI, and paste it into `DATABASE_URL` (replace the `<db-password>` and `<region>` placeholders).
+Then configure `DATABASE_URL` with Supabase's **Transaction pooler** URI and `DIRECT_URL` with its **Session pooler** or direct connection URI. Replace the password and placeholders in `.env`.
 
 Alternatively, with `DATABASE_URL` set you can skip the SQL editor and run `npx prisma db push` instead.
 
@@ -188,29 +190,33 @@ Open [http://localhost:3000](http://localhost:3000).
 
 With `AUTH_DEV_MODE=true` (the example default) you can sign in without GitHub OAuth. GitHub sync then uses **simulated** data and shows a development-mode banner — that is not a live GitHub integration.
 
+## Production deployment
+
+See [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md) for the Vercel + Supabase setup, private résumé storage, GitHub OAuth callback, required environment variables, and migration of any existing local files.
+
 ## Environment variables
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | Supabase Postgres connection string (Session pooler, `:5432`) |
+| `DATABASE_URL` | Yes | Supabase Postgres Transaction pooler connection string (`:6543`) for serverless runtime |
+| `DIRECT_URL` | Yes for Prisma schema changes | Supabase Session pooler or direct connection for Prisma schema tooling |
+| `SUPABASE_URL` | Yes in production | Supabase project URL for private file storage |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes in production | Server-only service role key for private file storage; never expose to the browser |
+| `SUPABASE_STORAGE_BUCKET` | No | Private storage bucket name (default `resume-files`) |
 | `AUTH_SECRET` | Yes | Auth.js session signing secret |
 | `AUTH_URL` | Yes | App base URL (e.g. `http://localhost:3000`) |
 | `AUTH_GITHUB_ID` | No | GitHub OAuth app client id — provider is only registered when set |
 | `AUTH_GITHUB_SECRET` | No | GitHub OAuth app client secret |
-| `TOKEN_ENCRYPTION_KEY` | No | AES-256-GCM key (32 bytes, base64) for GitHub tokens; falls back to a dev key if unset |
-| `AUTH_DEV_MODE` | No | `true` enables password-free dev sign-in and simulated GitHub |
+| `TOKEN_ENCRYPTION_KEY` | Yes in production | AES-256-GCM key (32 bytes, base64) for GitHub tokens; development fallback only outside production |
+| `AUTH_DEV_MODE` | No | `true` enables password-free dev sign-in and simulated GitHub outside production; production ignores it |
 | `GROQ_API_KEY` | No | Groq API key ([console.groq.com/keys](https://console.groq.com/keys)); enables AI extraction, otherwise heuristics are used |
 | `GROQ_MODEL` | No | Groq model id (default `openai/gpt-oss-120b`) |
 | `GROQ_BASE_URL` | No | Groq API base URL (default `https://api.groq.com/openai/v1`) |
-| `NEXT_PUBLIC_SUPABASE_URL` | No | Only needed if you add the Supabase SDK / Storage |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Same as above |
-| `SUPABASE_SERVICE_ROLE_KEY` | No | Same as above |
-
 > Secrets are never logged, and resume text and tokens are never written to logs.
 
 ## Database
 
-- **Target:** PostgreSQL via Prisma. The datasource uses a single `url = env("DATABASE_URL")` — paste the Supabase **Session pooler** connection string there (it works for both the app and `prisma db push`).
+- **Target:** PostgreSQL via Prisma. Use Supabase's **Transaction pooler** for `DATABASE_URL` in serverless runtime and **Session pooler/direct** for `DIRECT_URL` when changing the Prisma schema.
 - **Schema:** [`prisma/schema.prisma`](./prisma/schema.prisma)
 - **Init SQL:** [`supabase/migrations/0001_init.sql`](./supabase/migrations/0001_init.sql) — generated with `prisma migrate diff`, for the Supabase SQL editor.
 
@@ -230,6 +236,8 @@ Every query is scoped by `userId` taken from the session.
 | `npm run db:generate` | `prisma generate` |
 | `npm run db:push` | `prisma db push` |
 | `npm run db:migrate` | `prisma migrate dev` |
+| `npm run storage:migrate:dry-run` | Count local resume files that can migrate to Supabase Storage |
+| `npm run storage:migrate` | Upload local resume files and update their database paths |
 
 ## Routes
 
@@ -276,7 +284,7 @@ Enums: `EntityType`, `SourceKind`, `VerificationStatus`, `ApprovalStatus`, `Vers
 
 ## GitHub integration
 
-- **OAuth path:** create a GitHub OAuth app, set `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`, and use the callback URL `http://localhost:3000/api/auth/callback/github`. The provider is only registered when both are present.
+- **OAuth path:** create a GitHub OAuth app, set `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`, and use `http://localhost:3000/api/auth/callback/github` locally or `https://YOUR-DOMAIN/api/auth/callback/github` in production. The provider is only registered when both are present.
 - **Dev mode:** with `AUTH_DEV_MODE=true` and no OAuth account, GitHub data is simulated ([`src/lib/github/mock.ts`](./src/lib/github/mock.ts)) and clearly labeled in the UI. There is no personal access token field.
 - Tokens are encrypted at rest with AES-256-GCM ([`src/lib/crypto.ts`](./src/lib/crypto.ts)).
 - Merged PRs are de-duplicated by URL; GitHub search caps (~1000) set `truncated: true` on the sync run.
@@ -325,13 +333,13 @@ Then hard-refresh the browser tab (Ctrl+Shift+R) to drop the old cached client c
 
 **Database connection errors**
 
-Confirm `DATABASE_URL` is the Supabase **Session pooler** connection string (`:5432`) with the real database password, then run `npx prisma db push`.
+Confirm `DATABASE_URL` is the Supabase **Transaction pooler** connection string (`:6543`) and `DIRECT_URL` is the **Session pooler** or direct connection string. Use the exact pooler username and host Supabase provides, then run `npx prisma db push`.
 
-**`Timed out fetching a new connection from the connection pool` / `FATAL: (EMAXCONNSESSION) max clients reached in session mode`**
+**`Timed out fetching a new connection from the connection pool` / database connection limit errors**
 
-The Session-mode pooler caps the whole project at ~15 client connections. Prisma's default pool (`num_cpus * 2 + 1`, e.g. 9) can exhaust that on its own once more than one dev server is running — which happens easily because a stopped `next dev` can leave its pool open. Fixes:
+Serverless functions can create many short-lived database clients. Keep the Prisma pool small in `DATABASE_URL` (the example uses `connection_limit=1`) and use Supabase's Transaction pooler for app requests. For Prisma schema changes use `DIRECT_URL`, not the runtime pooler. Fixes:
 
-- Keep `connection_limit` low on `DATABASE_URL` (this repo uses `?connection_limit=5&pool_timeout=30`).
+- Keep `connection_limit` low on `DATABASE_URL`.
 - Make sure only **one** `next dev` is running. `npm run dev` runs `predev → freeport`, which kills whatever is listening on `:3000` and then runs `next dev -p 3000`, so the server always owns port 3000 instead of silently falling back to `:3001`.
 
 **`prisma` client type errors after a schema change**

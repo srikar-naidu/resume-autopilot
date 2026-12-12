@@ -1,9 +1,10 @@
 import { ArrowRight, Github, ShieldCheck, Sparkles } from "lucide-react";
 import { signInDev, signInGithub } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
+import { isDevelopmentAuthEnabled } from "@/lib/auth-mode";
 
 export default function LoginPage() {
-  const dev = process.env.AUTH_DEV_MODE === "true";
+  const dev = isDevelopmentAuthEnabled();
   const githubReady = Boolean(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET);
 
   return (

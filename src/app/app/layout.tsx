@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/app-shell";
 import { filterInboxItemsNotAlreadyOnResume } from "@/lib/github/skill-suggestions";
+import { isDevelopmentAuthEnabled } from "@/lib/auth-mode";
 
 export default async function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -20,7 +21,7 @@ export default async function AuthenticatedLayout({ children }: { children: Reac
     resumeSkills.map((skill) => skill.title),
   ).length;
   return (
-    <AppShell inboxCount={inboxCount} devMode={process.env.AUTH_DEV_MODE === "true"} email={user.email}>
+    <AppShell inboxCount={inboxCount} devMode={isDevelopmentAuthEnabled()} email={user.email}>
       {children}
     </AppShell>
   );

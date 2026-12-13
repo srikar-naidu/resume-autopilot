@@ -94,8 +94,8 @@ export default async function LandingPage() {
         <section className="landing-hero">
           <div className="landing-hero-copy">
             <h1>
-              <span>Your résumé.</span>
-              <span>Your rules.</span>
+              <span>Keep your experience.</span>
+              <span>Change the story.</span>
             </h1>
             <p className="landing-intro">
               Keep your résumé format, review every detail, and build new versions from a private record tied to your account.

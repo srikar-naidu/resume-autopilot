@@ -74,20 +74,20 @@ function ProductPreview() {
           <span className="rounded-full bg-[#b8f36b] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em]">1 page</span>
         </div>
         <div className="mx-5 my-5 rounded-sm bg-white px-8 py-7 text-[#181916] shadow-[0_12px_30px_rgba(27,29,24,0.12)]">
-          <p className="font-serif text-[22px] font-bold tracking-tight">Srikar Naidu</p>
+          <p className="font-serif text-[22px] font-bold tracking-tight">Your Name</p>
           <p className="mt-1 text-[8px] font-medium uppercase tracking-[0.18em] text-[#74786d]">
-            Software Engineer · Bengaluru
+            Your target role · Your location
           </p>
           <div className="mt-5 border-t border-[#cfd1c8] pt-3">
-            <p className="text-[8px] font-bold uppercase tracking-[0.16em]">Experience</p>
+            <p className="text-[8px] font-bold uppercase tracking-[0.16em]">Selected experience</p>
             <div className="mt-2 flex justify-between text-[10px] font-bold">
-              <span>Platform Engineer</span>
-              <span className="text-[8px] font-medium">2024 — Present</span>
+              <span>Your latest role</span>
+              <span className="text-[8px] font-medium">Start — Present</span>
             </div>
             <ul className="mt-2 space-y-1.5 text-[8px] leading-relaxed text-[#454840]">
-              <li>• Reduced deployment recovery time by 38% across shared services.</li>
-              <li>• Built typed GitHub evidence sync for 24 merged pull requests.</li>
-              <li>• Maintained original resume layout across PDF exports.</li>
+              <li>• Your strongest measurable result</li>
+              <li>• A project or contribution you can verify</li>
+              <li>• Skills and details from your own résumé</li>
             </ul>
           </div>
           <div className="mt-5 border-t border-[#cfd1c8] pt-3">
@@ -141,8 +141,8 @@ export default async function LandingPage() {
               on record.
             </h1>
             <p className="mt-7 max-w-[58ch] text-[15px] leading-7 text-muted sm:text-base">
-              Upload a résumé once. Approve extracted experience, sync verified GitHub work, and generate an accurate
-              one-page PDF without losing the layout you already trust.
+              Upload your résumé once. Your profile, template, and private files stay in your own account workspace.
+              Approve extracted experience, sync verified GitHub work, and generate an accurate one-page PDF.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3.5">
               {session ? (

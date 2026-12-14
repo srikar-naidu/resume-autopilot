@@ -1,6 +1,6 @@
 # Resume Autopilot
 
-Upload a resume once. Maintain a structured career record. Sync evidence-backed GitHub activity. Generate a strictly one-page PDF that follows the original template profile.
+Upload a résumé once. Maintain a structured career record, sync evidence-backed GitHub activity, and update the original PDF by changing only the text that needs to change. When the original PDF cannot be used for an overlay, the app can fall back to a one-page PDF built from its stored template profile; that fallback may not match every original font or detail exactly.
 
 Resume Autopilot is not a template mill. It keeps one structured, approval-gated career record as the source of truth, and renders an export from that record — never from extracted raw text and never from the last PDF. Accuracy and explicit user approval beat automation theater.
 
@@ -108,7 +108,7 @@ These are invariants, not suggestions. Do not regress them.
 1. **Ingest** — the uploaded file is stored privately per user; a `TemplateProfile` JSON is derived (geometry, typography, sections, columns) and kept as a reference to the original layout.
 2. **Confirm** — extracted entities are shown for review; only on confirmation do they become `CareerEntity` rows.
 3. **Compose** — `rankEntities` orders by relevance to `targetRole`, and `planOnePageFit` decides what to keep vs. hold back.
-4. **Render** — `renderResumePdf` lays out the page with `pdf-lib`, then `validatePdf` blocks export unless it is exactly one page.
+4. **Render** — the app overlays approved text changes onto the uploaded PDF to keep its existing page layout intact. If the original cannot be overlaid, `renderResumePdf` builds a page from the stored template profile. `validatePdf` blocks export unless the result is exactly one page.
 5. **Score** — `analyzeResume` runs internal ATS checks over the rendered text.
 6. **Persist** — a `ResumeVersion` stores the PDF path, an immutable snapshot, and the score. Previous versions are never overwritten.
 
